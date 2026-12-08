@@ -122,11 +122,15 @@
 https://github.com/XxxGBRCxxX/cx-listening-helper/raw/main/dist/cx-listening-extension-1.7.3.zip
 ```
 
-[点此直接下载](https://github.com/XxxGBRCxxX/cx-listening-helper/raw/main/dist/cx-listening-extension-1.7.3.zip)（92,695 字节 / 0.09 MB）—— 也可以到仓库 dist/ 目录自己取。
+[点此直接下载](https://github.com/XxxGBRCxxX/cx-listening-helper/raw/main/dist/cx-listening-extension-1.7.3.zip)（92,695 字节 / 0.1 MB）—— 也可以到仓库 dist/ 目录自己取。
 
 ```
 SHA256  a7bf1758ff570fba517e2db2120b127297be45d12891473d48a4247f935c7295
 ```
+
+更新于 2026-12-08（文件在仓库里最后一次变化的时间）。
+
+打不开 GitHub 时把下载地址套一层镜像：`https://gh-proxy.com/` + 原地址（服务器直出）。
 
 解压后 manifest.json 就在最外层：chrome://extensions → 开发者模式 → 加载已解压的扩展程序 → 选这个文件夹。
 
