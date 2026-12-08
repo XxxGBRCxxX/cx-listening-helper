@@ -114,6 +114,22 @@
 
 `JavaScript` `Chrome MV3` `Python`
 
+## 直接下载
+
+本仓库自带可运行成品：
+
+```
+https://github.com/XxxGBRCxxX/cx-listening-helper/raw/main/dist/cx-listening-extension-1.3.0.zip
+```
+
+[点此直接下载](https://github.com/XxxGBRCxxX/cx-listening-helper/raw/main/dist/cx-listening-extension-1.3.0.zip)（494,087 字节 / 0.47 MB）—— 也可以到仓库 dist/ 目录自己取。
+
+```
+SHA256  4c1a6b3cd6c7fd1bc85731d9a9c4078388be397bb89cb0db4d919b80cacc034d
+```
+
+解压得到 `cx-listening-extension` 文件夹，打开 `chrome://extensions` → 右上角开发者模式 → 加载已解压的扩展程序 → 选这个文件夹。
+
 ## 快速开始
 
 **环境**
