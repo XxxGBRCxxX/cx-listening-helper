@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>学习通听力助手 · 控制台</title>
+<style>
+  :root{color-scheme:light}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:#f3f5f8;color:#1f2328;min-height:100vh;
+    font:14px/1.65 -apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+  }
+  .layout{display:flex;min-height:100vh}
+
+  /* ---------- 侧栏 ---------- */
+  aside{
+    width:214px;flex:0 0 auto;background:#fff;border-right:1px solid #e6eaee;
+    display:flex;flex-direction:column;position:sticky;top:0;height:100vh;
+  }
+  .brand{display:flex;align-items:center;gap:9px;padding:18px 18px 14px}
+  .brand .logo{
+    width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-size:16px;
+    background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;flex:0 0 auto;
+  }  .brand .n{font-size:13.5px;font-weight:700;line-height:1.3}
+  .brand .v{font-size:10.5px;color:#a0a8b0;font-weight:400}
+
+  nav{padding:6px 10px;flex:1}
+  nav button{
+    display:flex;align-items:center;gap:9px;width:100%;padding:9px 11px;margin-bottom:2px;
+    border:0;background:transparent;border-radius:8px;cursor:pointer;text-align:left;
+    font:inherit;font-size:13px;color:#41506b;transition:.14s;
+  }
+  nav button:hover{background:#f0f3f7;color:#1f2328}
+  nav button.on{background:#eef4ff;color:#1d4ed8;font-weight:650}
+  nav button .ic{width:16px;text-align:center;font-size:13px;opacity:.85}
+
+  .aside-foot{padding:12px 18px;border-top:1px solid #eef1f4;font-size:10.5px;color:#a0a8b0;line-height:1.8}
+
+  /* ---------- 主区 ---------- */
+  main{flex:1;min-width:0;padding:26px 30px 60px;max-width:900px}
+  .page{display:none}
+  .page.on{display:block;animation:fade .18s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  h1{font-size:19px;font-weight:700;margin-bottom:3px}
+  .lead{color:#6e7781;font-size:12.5px;margin-bottom:20px}
+
+  .card{
+    background:#fff;border:1px solid #e6eaee;border-radius:12px;padding:18px 20px;
+    margin-bottom:16px;box-shadow:0 1px 2px rgba(27,31,36,.03);
+  }
+  .card h2{font-size:13.5px;font-weight:700;margin-bottom:3px}
+  .card .h{color:#8c959f;font-size:11.5px;margin-bottom:14px;line-height:1.65}
+
+  label.f{display:block;margin-bottom:5px;font-size:11.5px;color:#57606a;font-weight:600}
+  input[type=text],input[type=password],select{
+    width:100%;padding:9px 11px;border:1px solid #d8dee4;border-radius:8px;font:inherit;
+    font-size:13px;background:#fff;color:#1f2328;outline:none;transition:.15s;
+  }
+  input:focus,select:focus{border-color:#1d4ed8;box-shadow:0 0 0 3px rgba(29,78,216,.12)}
+  .field{margin-bottom:14px}
+  .row{display:flex;gap:12px}
+  .row>div{flex:1;min-width:0}
+  .hint{font-size:11px;color:#8c959f;margin-top:4px;line-height:1.6}
+
+  .presets{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
+  .presets button{
+    border:1px solid #d8dee4;background:#fff;border-radius:999px;padding:5px 13px;
+    font:inherit;font-size:11.5px;cursor:pointer;color:#41506b;transition:.14s;
+  }
+  .presets button:hover{background:#f0f3f7;border-color:#b7c0cc;color:#1f2328}
+
+  .actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:4px}
+  button.btn{
+    border:0;border-radius:8px;padding:9px 18px;font:inherit;font-size:13px;font-weight:600;
+    cursor:pointer;transition:.15s;background:#fff;border:1px solid #d8dee4;color:#24292f;
+  }
+  button.btn:hover{background:#f3f5f8;border-color:#c3ccd6}
+  button.btn.pri{background:#1d4ed8;border-color:#1d4ed8;color:#fff;box-shadow:0 2px 8px rgba(29,78,216,.24)}
+  button.btn.pri:hover{background:#1740b5}
+  button.btn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+
+  .result{
+    margin-top:12px;font-size:12px;border-radius:9px;padding:10px 12px;display:none;
+    line-height:1.7;word-break:break-word;white-space:pre-wrap;
+  }
+  .result.on{display:block}
+  .result.ok{background:#f0fff4;border:1px solid #a7e3b8;color:#116329}
+  .result.err{background:#fff5f5;border:1px solid #ffc9c9;color:#a40e26}
+  .result.run{background:#eef4ff;border:1px solid #c7d7fe;color:#1740b5}
+
+  /* 概览 */
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+  .stat{background:#fff;border:1px solid #e6eaee;border-radius:12px;padding:14px 16px}
+  .stat .k{font-size:11px;color:#8c959f;margin-bottom:3px}
+  .stat .v{font-size:22px;font-weight:700;line-height:1.2}
+  .stat .v.small{font-size:14px;font-weight:600}
+  .stat .s{font-size:11px;color:#a0a8b0;margin-top:2px}
+
+  .kv{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dashed #eef1f4;font-size:12.5px}
+  .kv:last-child{border-bottom:0}
+  .kv .k{color:#6e7781}
+  .kv .v{color:#24292f;font-weight:600;text-align:right;word-break:break-all}
+
+  /* 记录 */
+  .rec{border:1px solid #e6eaee;border-radius:10px;padding:11px 14px;margin-bottom:9px;background:#fff}
+  .rec .t{display:flex;align-items:center;gap:10px;font-size:12px;color:#8c959f;margin-bottom:6px}
+  .rec .t b{color:#24292f;font-size:12.5px;font-weight:650}
+  .rec .t .badge{background:#eef4ff;color:#1d4ed8;border-radius:99px;padding:1px 8px;font-size:10.5px;font-weight:700}
+  .rec .ans{font-size:12px;color:#41506b;letter-spacing:.5px;word-break:break-all;font-family:ui-monospace,Consolas,monospace}
+  .rec .ans em{color:#cf222e;font-style:normal;font-weight:800}
+  .rec .snip{font-size:11.5px;color:#8c959f;margin-top:5px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+
+  .toast{
+    position:fixed;left:50%;bottom:22px;transform:translate(-50%,12px);background:#24292f;color:#fff;
+    font-size:12px;padding:9px 16px;border-radius:9px;opacity:0;pointer-events:none;transition:.2s;
+    box-shadow:0 8px 24px rgba(0,0,0,.22);max-width:420px
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+
+  code{background:#eef1f4;padding:1px 6px;border-radius:4px;font-size:11.5px;
+    font-family:ui-monospace,Consolas,monospace}
+  ol.steps2{margin:8px 0 0 18px;font-size:12.5px;color:#41506b;line-height:2}
+  ol.steps2 li{margin-bottom:2px}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <div class="brand">
+      <div class="logo">🎧</div>
+      <div>
+        <div class="n">学习通听力助手</div>
+        <div class="v" id="ver">v1.3.0</div>
+      </div>
+    </div>
+    <nav>
+      <button data-page="home" class="on"><span class="ic">▤</span>概览</button>
+      <button data-page="asr"><span class="ic">◉</span>语音识别</button>
+      <button data-page="ai"><span class="ic">✦</span>AI 答题</button>
+      <button data-page="hist"><span class="ic">↻</span>历史记录</button>
+      <button data-page="help"><span class="ic">?</span>帮助</button>
+    </nav>
+    <div class="aside-foot">
+      快捷键 <code>Ctrl+S</code> 保存<br>
+      配置存在本机，不上传
+    </div>
+  </aside>
+
+  <main>
+    <!-- ============ 概览 ============ -->
+    <div class="page on" id="page-home">
+      <h1>概览</h1>
+      <div class="lead">配好两样东西就能用：一个语音识别通道，一个答题通道。</div>
+
+      <div class="grid3">
+        <div class="stat">
+          <div class="k">语音识别</div>
+          <div class="v small" id="ovAsr">未配置</div>
+          <div class="s" id="ovAsrSub">—</div>
+        </div>
+        <div class="stat">
+          <div class="k">答题通道</div>
+          <div class="v small" id="ovAi">未配置</div>
+          <div class="s" id="ovAiSub">—</div>
+        </div>
+        <div class="stat">
+          <div class="k">历史运行</div>
+          <div class="v" id="ovHist">0</div>
+          <div class="s">次</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>最近一次</h2>
+        <div class="h">点扩展图标 → 「开始识别」跑一次之后，这里会有记录。</div>
+        <div id="ovLast"><div class="kv"><span class="k">还没有记录</span><span class="v">—</span></div></div>
+      </div>
+
+      <div class="card">
+        <h2>快速开始</h2>
+        <ol class="steps2">
+          <li>去「语音识别」选一个通道、填 key，点「测试连通」</li>
+          <li>去「AI 答题」选 DeepSeek API 或网页版，点「测试连通」</li>
+          <li>打开学习通听力页，点浏览器工具栏的扩展图标</li>
+          <li>点「开始识别」，等面板出答案</li>
+          <li>点面板里的选项应用到页面，或点「全部应用」</li>
+        </ol>
+      </div>
+    </div>
+
+    <!-- ============ 语音识别 ============ -->
+    <div class="page" id="page-asr">
+      <h1>语音识别</h1>
+      <div class="lead">把音频变成文字。英语听力用 Whisper 系最稳。</div>
+
+      <div class="card">
+        <h2>通道</h2>
+        <div class="h">先点一个预设，再填 key。</div>
+
+        <div class="presets">
+          <button data-p="siliconflow">硅基流动 SenseVoice（免费额度）</button>
+          <button data-p="openai">OpenAI Whisper</button>
+          <button data-p="groq">Groq Whisper（快）</button>
+          <button data-p="dashscope">阿里云百炼</button>
+          <button data-p="off">关闭识别（手动贴原文）</button>
+        </div>
+
+        <div class="field">
+          <label class="f">服务</label>
+          <select id="asrProvider">
+            <option value="openai">OpenAI 兼容（OpenAI / 硅基流动 / Groq…）</option>
+            <option value="dashscope">阿里云百炼 qwen3-asr-flash</option>
+            <option value="off">关闭：不识别，我自己贴原文</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="f">API 地址（Base URL）</label>
+          <input type="text" id="asrBase" placeholder="https://api.siliconflow.cn/v1">
+          <div class="hint">只填到 /v1，不要带 /audio/transcriptions。</div>
+        </div>
+
+        <div class="field">
+          <label class="f">API Key</label>
+          <input type="password" id="asrKey" placeholder="sk-…" autocomplete="off">
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label class="f">模型</label>
+            <input type="text" id="asrModel" placeholder="FunAudioLLM/SenseVoiceSmall">
+          </div>
+          <div class="field" style="flex:0 0 170px">
+            <label class="f">语言</label>
+            <input type="text" id="asrLang" placeholder="en / zh，留空自动">
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn pri" id="saveAsr">保存</button>
+          <button class="btn" id="testAsr">测试连通</button>
+          <button class="btn" id="clearCache">清空转写缓存</button>
+        </div>
+        <div class="result" id="asrResult"></div>
+      </div>
+    </div>
+
+    <!-- ============ AI ============ -->
+    <div class="page" id="page-ai">
+      <h1>AI 答题</h1>
+      <div class="lead">拿转写文本 + 题目去要答案。网页版完全免 key。</div>
+
+      <div class="card">
+        <h2>通道</h2>
+        <div class="h">「DeepSeek 网页版」会开一个后台标签页，需要你先手动登录过 chat.deepseek.com。</div>
+
+        <div class="presets">
+          <button data-a="deepseek">DeepSeek API</button>
+          <button data-a="openai">OpenAI</button>
+          <button data-a="siliconflow">硅基流动</button>
+          <button data-a="web">DeepSeek 网页版（免 key）</button>
+        </div>
+
+        <div class="field">
+          <label class="f">服务</label>
+          <select id="aiProvider">
+            <option value="deepseek">DeepSeek API</option>
+            <option value="web">DeepSeek 网页版（免 key，慢）</option>
+            <option value="openai">任意 OpenAI 兼容端点</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="f">API 地址（Base URL）</label>
+          <input type="text" id="aiBase" placeholder="https://api.deepseek.com">
+        </div>
+
+        <div class="field">
+          <label class="f">API Key</label>
+          <input type="password" id="aiKey" placeholder="sk-…（网页版可留空）" autocomplete="off">
+        </div>
+
+        <div class="field">
+          <label class="f">模型</label>
+          <input type="text" id="aiModel" placeholder="deepseek-chat">
+        </div>
+
+        <div class="actions">
+          <button class="btn pri" id="saveAi">保存</button>
+          <button class="btn" id="testAi">测试连通</button>
+        </div>
+        <div class="result" id="aiResult"></div>
+      </div>
+
+      <div class="card">
+        <h2>面板行为</h2>
+
+        <div class="field" style="display:flex;align-items:center;gap:9px;margin-bottom:12px">
+          <input type="checkbox" id="autoShow" style="width:auto">
+          <label class="f" for="autoShow" style="margin:0;font-weight:500;color:#24292f;font-size:12.5px">
+            打开学习通页面时自动显示面板
+          </label>
+        </div>
+
+        <div class="field" style="display:flex;align-items:center;gap:9px;margin-bottom:6px">
+          <input type="checkbox" id="translate" style="width:auto">
+          <label class="f" for="translate" style="margin:0;font-weight:500;color:#24292f;font-size:12.5px">
+            翻译模式：转写出原文后自动翻成中文（英→中）
+          </label>
+        </div>
+        <div class="hint" style="margin-bottom:12px">
+          翻译也走「AI 答题」那个通道，会多一次请求。关着也能用：面板「原文」页有「翻译」按钮，随时补翻。
+        </div>
+
+        <div class="field" style="display:flex;align-items:center;gap:9px;margin-bottom:6px">
+          <input type="checkbox" id="autoApply" style="width:auto">
+          <label class="f" for="autoApply" style="margin:0;font-weight:500;color:#24292f;font-size:12.5px">
+            结果出来后自动应用答案（自动点选页面选项）
+          </label>
+        </div>
+        <div class="hint" style="margin-bottom:12px">
+          会自动逐题点选。超星考试页有焦点/时序检测，正式考试建议保持关闭、只当参考。
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label class="f">自动应用前的倒计时（秒）</label>
+            <input type="text" id="autoApplyDelay" placeholder="3">
+            <div class="hint">留 0 就是结果一出立刻点，没有反悔时间。</div>
+          </div>
+          <div class="field">
+            <label class="f">下载目录</label>
+            <input type="text" id="downloadFolder" placeholder="学习通听力">
+            <div class="hint">相对浏览器默认下载目录，可以写多级如 <code>课程/听力</code>。</div>
+          </div>
+        </div>
+
+        <div class="field" style="display:flex;align-items:center;gap:9px;margin-bottom:12px">
+          <input type="checkbox" id="keepTab" style="width:auto">
+          <label class="f" for="keepTab" style="margin:0;font-weight:500;color:#24292f;font-size:12.5px">
+            网页版答题时不关闭标签页（排错用）
+          </label>
+        </div>
+
+        <div class="actions">
+          <button class="btn pri" id="saveMisc">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 历史 ============ -->
+    <div class="page" id="page-hist">
+      <h1>历史记录</h1>
+      <div class="lead">最近 30 次运行，只存本机。</div>
+      <div class="card">
+        <div class="actions" style="margin-bottom:14px">
+          <button class="btn" id="refreshHist">刷新</button>
+          <button class="btn" id="clearHist">清空记录</button>
+        </div>
+        <div id="histList"><div class="hint">还没有记录。</div></div>
+      </div>
+    </div>
+
+    <!-- ============ 帮助 ============ -->
+    <div class="page" id="page-help">
+      <h1>帮助</h1>
+      <div class="lead">出问题时按这个顺序查。</div>
+
+      <div class="card">
+        <h2>页面上提不到题</h2>
+        <div class="h">学习通改版后选择器会失效。</div>
+        <p style="font-size:12.5px;line-height:2;color:#41506b">
+          在考试页按 F12，控制台跑：<br>
+          <code>__CXH_DEBUG.questions()</code> —— 空数组就是选择器没匹配上<br>
+          <code>__CXH_DEBUG.audios()</code> —— 看音频地址抓到没有<br>
+          <code>__CXH_DEBUG.run()</code> —— 直接跑
+        </p>
+      </div>
+
+      <div class="card">
+        <h2>抓不到音频</h2>
+        <div class="h">音频是播放时才请求的。</div>
+        <p style="font-size:12.5px;line-height:2;color:#41506b">
+          手动点一次每个播放器，再点「开始识别」。面板里「音频」标签能看到已捕获的列表，带播放器可以回放。
+        </p>
+      </div>
+
+      <div class="card">
+        <h2>没有 key 也想用</h2>
+        <div class="h">可以完全免费跑通。</div>
+        <p style="font-size:12.5px;line-height:2;color:#41506b">
+          ① 语音识别选「关闭识别」<br>
+          ② AI 答题选「DeepSeek 网页版」，先去 chat.deepseek.com 登录一次<br>
+          ③ 考试页打开面板，切到「原文」标签，把听写/其它工具得到的原文粘进去<br>
+          ④ 点「用这段原文作答」
+        </p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

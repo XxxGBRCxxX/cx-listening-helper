@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>听力助手</title>
+<style>
+  :root{color-scheme:light}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    width:372px;background:#f6f8fa;
+    font:13px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+    color:#1f2328;
+  }
+  .app{padding:0 0 12px}
+
+  header{
+    display:flex;align-items:center;gap:8px;padding:12px 14px;
+    background:linear-gradient(135deg,#1d4ed8,#2563eb 55%,#3b82f6);
+    color:#fff;
+  }
+  header .logo{
+    width:26px;height:26px;border-radius:8px;background:rgba(255,255,255,.18);
+    display:grid;place-items:center;font-size:14px
+  }
+  header .name{flex:1;font-size:13.5px;font-weight:650;letter-spacing:.2px}
+  header .pill{
+    font-size:11px;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.2);
+    font-weight:600;white-space:nowrap
+  }
+  header .pill.ok{background:#16a34a}
+  header .pill.bad{background:#dc2626}
+  header .pill.warn{background:#d97706}
+
+  .target{padding:8px 14px;font-size:11px;color:#6e7781;background:#fff;border-bottom:1px solid #eef1f4;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .target b{color:#41506b}
+
+  .card{margin:12px 14px 0;background:#fff;border:1px solid #e6eaee;border-radius:10px;padding:11px}
+
+  .steps{display:flex;align-items:center;margin-bottom:9px}
+  .steps .s{display:flex;align-items:center;gap:4px;font-size:11px;color:#8c959f}
+  .steps .s i{width:15px;height:15px;border-radius:50%;background:#e6eaee;color:#8c959f;
+    display:grid;place-items:center;font-size:9px;font-style:normal;font-weight:700}
+  .steps .s.on{color:#1d4ed8;font-weight:600}
+  .steps .s.on i{background:#1d4ed8;color:#fff}
+  .steps .s.done{color:#1a7f37}
+  .steps .s.done i{background:#1a7f37;color:#fff}
+  .steps .b{flex:1;height:1px;background:#e6eaee;margin:0 6px}
+
+  .track{height:5px;background:#eef1f4;border-radius:99px;overflow:hidden}
+  .fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#2563eb,#60a5fa);
+    transition:width .35s cubic-bezier(.4,0,.2,1)}
+  .fill.err{background:#dc2626}
+  .fill.ok{background:#16a34a}
+
+  .status{margin-top:8px;font-size:11.5px;color:#57606a;min-height:34px;line-height:1.55;word-break:break-all}
+  .status.err{color:#cf222e}
+
+  .stats{display:flex;gap:8px;margin:12px 14px 0}
+  .stats>div{flex:1;background:#fff;border:1px solid #e6eaee;border-radius:9px;padding:7px 4px;text-align:center}
+  .stats b{display:block;font-size:17px;font-weight:700;line-height:1.25}
+  .stats span{font-size:10.5px;color:#8c959f}
+
+  .main{margin:12px 14px 0}
+  button{font-family:inherit;cursor:pointer;border:0;border-radius:9px;transition:.15s}
+  #run{
+    width:100%;padding:11px;font-size:13.5px;font-weight:650;color:#fff;
+    background:#1d4ed8;box-shadow:0 2px 8px rgba(29,78,216,.28)
+  }
+  #run:hover{background:#1740b5}
+  #run.warn{background:#dc2626;box-shadow:0 2px 8px rgba(220,38,38,.28)}
+  #run.warn:hover{background:#b91c1c}
+  #run:disabled{background:#b7c0cc;box-shadow:none;cursor:not-allowed}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 14px 0}
+  .grid button{
+    padding:8px;font-size:12px;font-weight:600;color:#24292f;
+    background:#fff;border:1px solid #d8dee4
+  }
+  .grid button:hover{background:#f3f5f8;border-color:#c3ccd6}
+  .grid button:disabled{opacity:.45;cursor:not-allowed}
+
+  .sec{margin:14px 14px 0}
+  .sec h3{font-size:11px;color:#8c959f;font-weight:600;letter-spacing:.4px;margin-bottom:6px;
+    text-transform:uppercase}
+  .answers{display:flex;flex-direction:column;gap:6px;max-height:170px;overflow:auto}
+  .line{
+    display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #e6eaee;
+    border-radius:8px;padding:6px 9px;font-size:11.5px
+  }
+  .line .no{width:18px;height:18px;border-radius:5px;background:#eef2f7;color:#41506b;
+    display:grid;place-items:center;font-size:10px;font-weight:700;flex:0 0 auto}
+  .line .tt{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#57606a}
+  .line .an{font-weight:800;color:#cf222e;letter-spacing:.5px;font-size:12px}
+  .line .an.none{color:#8c959f;font-weight:400;letter-spacing:0}
+
+  .empty{color:#8c959f;font-size:11.5px;text-align:center;padding:14px;background:#fff;
+    border:1px dashed #d8dee4;border-radius:9px}
+
+  .foot{margin:12px 14px 0;font-size:10.5px;color:#a0a8b0;text-align:center;line-height:1.7}
+
+  .toast{
+    position:fixed;left:50%;bottom:14px;transform:translate(-50%,10px);
+    background:#24292f;color:#fff;font-size:11.5px;padding:7px 14px;border-radius:8px;
+    opacity:0;pointer-events:none;transition:.2s;max-width:320px;overflow:hidden;text-overflow:ellipsis;
+    white-space:nowrap
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">🎧</div>
+    <div class="name">学习通听力助手</div>
+    <div class="pill" id="pill">检测中</div>
+  </header>
+
+  <div class="target" id="target">正在读取当前标签页…</div>
+
+  <div class="card">
+    <div class="steps">
+      <div class="s" data-step="1"><i>1</i>采集</div><span class="b"></span>
+      <div class="s" data-step="2"><i>2</i>转写</div><span class="b"></span>
+      <div class="s" data-step="3"><i>3</i>作答</div>
+    </div>
+    <div class="track"><div class="fill" id="fill"></div></div>
+    <div class="status" id="status">点「开始识别」。</div>
+  </div>
+
+  <div class="stats">
+    <div><b id="nAudio">0</b><span>音频</span></div>
+    <div><b id="nQ">0</b><span>题目</span></div>
+    <div><b id="nAns">0</b><span>已答</span></div>
+  </div>
+
+  <div class="main">
+    <button id="run" disabled>开始识别</button>
+  </div>
+
+  <div class="grid">
+    <button id="panel" disabled>显示面板</button>
+    <button id="applyAll" disabled>全部应用</button>
+    <button id="expTx" disabled>导出原文</button>
+    <button id="dlAudio" disabled>下载音频</button>
+    <button id="app">控制台</button>
+    <button id="options">设置</button>
+  </div>
+
+  <div class="sec">
+    <h3>本次答案</h3>
+    <div id="answers"><div class="empty">还没有结果</div></div>
+  </div>
+
+  <div class="foot">
+    Edge 111+ · 面板快捷键：点扩展图标<br>
+    v1.3.0
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+<script src="popup.js"></script>
+</body>
+</html>

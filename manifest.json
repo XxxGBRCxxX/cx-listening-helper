@@ -1,0 +1,64 @@
+{
+  "manifest_version": 3,
+  "name": "学习通听力助手",
+  "version": "1.3.0",
+  "description": "嗅探听力音频 → 语音转文字 → AI 出答案参考，可选一键应用",
+  "minimum_chrome_version": "111",
+
+  "permissions": [
+    "storage",
+    "webRequest",
+    "tabs",
+    "scripting",
+    "downloads"
+  ],
+
+  "host_permissions": ["<all_urls>"],
+
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+
+  "action": {
+    "default_title": "学习通听力助手",
+    "default_popup": "popup.html"
+  },
+
+  "content_scripts": [
+    {
+      "matches": ["*://*.chaoxing.com/*"],
+      "js": ["content/inject.js"],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true
+    },
+    {
+      "matches": ["*://*.chaoxing.com/*"],
+      "js": [
+        "content/sniffer.js",
+        "content/extract.js",
+        "content/inline.js",
+        "content/ui.js",
+        "content/main.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    },
+    {
+      "matches": ["*://chat.deepseek.com/*"],
+      "js": ["deepseek-web.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+
+  "web_accessible_resources": [
+    {
+      "resources": ["content/inject.js"],
+      "matches": ["*://*.chaoxing.com/*"]
+    }
+  ],
+
+  "options_page": "app.html"
+}
