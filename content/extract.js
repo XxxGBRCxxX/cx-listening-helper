@@ -355,6 +355,15 @@ window.__CXH_EXTRACT = (function () {
   function questions() {
     var groups = optionGroups();
     var anchors = audioAnchors();
+
+    /* 子题容器存在时，只认 .reading_answer 里的音频。
+     * 真实页面把整段 passage 的播放器放在大题头部（.mark_name 里），
+     * 不排掉的话它会被算进第一题的窗口，公共材料就永远进不了 commonTranscript。 */
+    var scoped = anchors.filter(function (a) {
+      try { return !!(a.el && a.el.closest && a.el.closest('.reading_answer')); }
+      catch (e) { return false; }
+    });
+    if (scoped.length) anchors = scoped;
     var out = [];
     var prevAnchor = null;
     var lastAudio = null;

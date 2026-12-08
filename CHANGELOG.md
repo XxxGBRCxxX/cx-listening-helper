@@ -1,4 +1,4 @@
-# 学习通听力助手（Edge / Chrome 扩展）· v1.7.1
+# 学习通听力助手（Edge / Chrome 扩展）· v1.7.2
 
 嗅探当前考试页的听力音频 → 语音转文字 → 交给 AI 逐题出答案 → 面板里点一下即可应用到页面（或「全部应用」）。
 还能**逐条看每段听力的原文、翻成中文、把页面上的播放器直接换成文字**。
@@ -8,6 +8,57 @@
 ---
 
 ## 变更记录
+
+### v1.7.2 —— 照真实 HTML 校准：passage 被错当成第 1 题的音频
+
+你贴的考试页 HTML 里，结构是这样的：
+
+```html
+<div class="questionLi singleQuesId ans-cc mainhet" data="887761668">
+  <div class="splitS-left">
+    <h3 class="mark_name colorDeep">5. <span class="colorShallow">(听力题, 16.0 分)</span>
+      <div><p><iframe class="ans-insertaudio-module" filename="passage3.mp3" data="80e91f32…"></iframe></p></div>
+    </h3>
+  </div>
+  <div class="splitS-right"><form>
+    <div class="reading_answer">                         ← 子题 (1)
+      <div class="reader_answer_tit">(1)<span class="read_type">(单选题)</span>
+        <p><iframe … filename="Q27.mp3" data="236dbbf6…"></iframe></p>
+      </div>
+      <div class="stem_answer">                          ← 4 个选项
+        <div class="clearfix hoverDiv" onclick="addChoice(this);">
+          <span data="D" class="addChoice … num_option fl">A</span>
+          <div class="fl answer_p"><p>To do our work well</p></div>
+        </div> …
+      </div>
+    </div>
+    … (2)(3)(4) 同构
+  </form></div>
+</div>
+```
+
+**关键发现：passage3.mp3 挂在大题头部 `.mark_name` 里，不在任何 `.stem_answer` 内。**
+而配对规则是「上一题锚点 → 本题锚点之间的所有音频」，于是这个 passage 落进了第 1 题的窗口：
+
+```
+修前  题1: [passage3.mp3, Q27.mp3]   题2: [Q28] 题3: [Q29] 题4: [Q30]
+修后  题1: [Q27.mp3]                 题2: [Q28] 题3: [Q29] 题4: [Q30]
+      孤儿: passage3.mp3  →  进 commonTranscript  →  【所有题共用的听力材料】
+```
+
+**v1.7.0 那个「公共材料」补丁因此从来没生效过** —— passage 一直被当成某道题的音频，孤儿集为空。
+现在 `questions()` 在存在 `.reading_answer` 时只认这个容器内的音频，大题头部的播放器一律排除。
+
+**顺带确认了三件事**（用这份 HTML 做的 fixture 实跑）：
+
+| 项 | 结果 |
+|---|---|
+| 选项文字 | `To do our work well` —— 没有把 `span.num_option` 里的 `A` 粘进去 |
+| 真实选项键 | `realIds = ["D","C","A","B"]` —— 与 `data` 属性一致（页面是乱序选项，选 A 实际提交 D） |
+| 题号/题干 | `title=""`、`missing=true` —— 页面上只有 `(1)(单选题)` 和音频，确实没有印刷题干 |
+
+另外核对：左栏写「题量 6」，当前页只加载了第 5 题（`start=4`），这一大题内含 4 个小题，
+所以面板显示「题目 4」是对的，不是漏题。
 
 ### v1.7.1 —— 原文没问题、作答却为 0：三处「静默失败」全堵上
 
@@ -679,7 +730,7 @@ key 只存在 `chrome.storage.local`，不上传任何地方。
 ## 九、文件结构
 
 ```
-manifest.json          MV3 清单（v1.7.1）
+manifest.json          MV3 清单（v1.7.2）
 background.js          嗅探汇总 / 抓字节 / ASR / 清洗 / 翻译 / AI / 状态机 / 缓存 / 历史 / 自测 / 导出 / 下载
 lib/asr.js             语音识别：OpenAI 兼容 / 百炼 / 关闭
 lib/dialogue.js        说话人识别与分段（Woman/Man、女/男）
