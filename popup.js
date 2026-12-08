@@ -219,5 +219,11 @@
     }
   });
 
+  // 版本号跟着 manifest 走，别在 HTML 里写死
+  try {
+    var mf = chrome.runtime.getManifest();
+    if (mf && mf.version && $('ver')) $('ver').textContent = 'v' + mf.version;
+  } catch (e) {}
+
   init();
 })();

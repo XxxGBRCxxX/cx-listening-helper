@@ -7,6 +7,7 @@ window.__CXH_UI = (function () {
   var el = {};
   var state = null;
   var result = null;
+  var lastJumpAt = null;
   var audios = [];
   var minimised = false;
   var langMode = 'en';        // en | zh | both
@@ -57,6 +58,13 @@ window.__CXH_UI = (function () {
     '.st{padding:0 12px 10px;font-size:11.5px;color:#57606a;min-height:30px;word-break:break-all;',
     'background:#fbfcfd;border-bottom:1px solid #eef1f4}',
     '.st.err{color:#cf222e}',
+    '.wt{font-weight:600;margin-bottom:3px}',
+    '.wr{color:#7a5c00;opacity:.92}',
+    '.wb{display:flex;align-items:center;gap:8px;margin-top:7px;flex-wrap:wrap}',
+    '.wb button{border:1px solid #e0cf8a;background:#fffdf0;color:#7a5c00;border-radius:6px;',
+    'padding:3px 9px;font:inherit;font-size:10.5px;cursor:pointer}',
+    '.wb button:hover{background:#fff7d6}',
+    '.wb span{opacity:.75;font-size:10px}',
 
     /* counts */
     '.cnt{display:flex;gap:6px;padding:8px 12px 0}',
@@ -75,7 +83,7 @@ window.__CXH_UI = (function () {
     '.tabs button.on .n{background:#1d4ed8;color:#fff}',
 
     /* body */
-    '.body{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px}',
+    '.body{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-height:120px}',
     '.pane{display:none;flex-direction:column;gap:8px}',
     '.pane.on{display:flex}',
 
@@ -520,7 +528,19 @@ window.__CXH_UI = (function () {
       runBtn.onclick = function () { window.dispatchEvent(new CustomEvent('__cxh_run')); };
     }
 
-    if (s.result) renderResult(s.result);
+    if (s.result) {
+      try {
+        renderResult(s.result);
+      } catch (err) {
+        // 渲染炸了也必须让用户看见，而不是留一个空面板
+        var pane0 = root.querySelector('[data-pane="ans"]');
+        if (pane0) {
+          pane0.innerHTML = '<div class="empty"><b>结果渲染出错</b>' +
+            escapeHtml(err && err.message ? err.message : String(err)) + '</div>';
+        }
+        toast('结果渲染出错：' + (err && err.message ? err.message : err));
+      }
+    }
   }
 
   function renderResult(r) {
@@ -533,8 +553,7 @@ window.__CXH_UI = (function () {
     var pane = root.querySelector('[data-pane="ans"]');
     if (!r.pairs.length) {
       pane.innerHTML = '<div class="empty"><b>没有题目</b>页面结构可能变了</div>';
-    } else {
-      pane.innerHTML = r.pairs.map(function (p) {
+    } else {      pane.innerHTML = r.pairs.map(function (p) {
         var letters = (p.answer || '').toUpperCase();
         var opts = (p.options || []).map(function (o, i) {
           var L = 'ABCDEF'[i] || String(i + 1);
@@ -565,6 +584,34 @@ window.__CXH_UI = (function () {
           (p.answer ? '' : '<span class="un">需人工判断</span>') + '</div>' +
           opts + txBlock + '</div>';
       }).join('');
+
+      /* 一题都没答出来时必须把原因和模型原话摆出来 ——
+       * 否则用户只看到一片「需人工判断」，分不清是题目难、额度光了还是格式没认出来。 */
+      var answeredCount = r.pairs.filter(function (p) { return !!p.answer; }).length;
+      if (!answeredCount) {
+        var w = document.createElement('div');
+        w.style.cssText = 'font-size:11px;line-height:1.7;color:#9a6700;background:#fff8c5;' +
+          'border:1px solid #f0e0a0;border-radius:7px;padding:8px 10px;word-break:break-all;flex:0 0 auto';
+        var reason = r.aiError || 'AI 这次没给出可用的答案';
+        var peek = String(r.raw || '').replace(/\s+/g, ' ').trim().slice(0, 260);
+        var html = '<div class="wt">' + escapeHtml(reason) + '</div>';
+        // aiError 里已经带了引文就别再重复一遍
+        if (peek && reason.indexOf(peek.slice(0, 30)) < 0) {
+          html += '<div class="wr">模型原话：' + escapeHtml(peek) + '</div>';
+        }
+        html += '<div class="wb"><button data-rawcopy="1">复制模型原始回复</button>' +
+          '<span>原文和选项都在，可自己判断</span></div>';
+        w.innerHTML = html;
+
+        var bc = w.querySelector('[data-rawcopy]');
+        if (bc) {
+          bc.onclick = function (e) {
+            e.stopPropagation();
+            window.dispatchEvent(new CustomEvent('__cxh_copy_raw'));
+          };
+        }
+        pane.insertBefore(w, pane.firstChild);
+      }
 
       pane.querySelectorAll('.o').forEach(function (node) {
         node.onclick = function () {
@@ -600,8 +647,11 @@ window.__CXH_UI = (function () {
       setAudios(r.audios);
     }
 
-    // 自动跳到答案页
-    selectTab('ans');
+    // 只在拿到「新的一次结果」时跳到答案页；之后用户自己切到原文/音频就别再抢回来
+    if (lastJumpAt !== r.finishedAt) {
+      lastJumpAt = r.finishedAt;
+      selectTab('ans');
+    }
   }
 
   function setAudios(list) {

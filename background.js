@@ -4,6 +4,7 @@
  */
 import { Asr } from './lib/asr.js';
 import { Ai, parseAnswers } from './lib/ai.js';
+import { Dialogue } from './lib/dialogue.js';
 import { buildExportText } from './lib/report.js';
 import { cleanTranscript } from './lib/text.js';
 
@@ -338,6 +339,9 @@ async function runJob(tabId, payload) {
           3
         );
         text = cleanTranscript(text || '');
+        // 带说话人标记的对话稿统一成 Woman:/Man: 一行一段；没有标记就原样不动
+        // （不做任何猜测 —— 猜错了会给独白硬安男女）
+        text = Dialogue.normalize(text);
         if (text) {
           cache[key] = { t: text.slice(0, 5000), s: Date.now() };
           scheduleFlush();
@@ -355,35 +359,20 @@ async function runJob(tabId, payload) {
       await sleep(120);
     }
 
-    /* --- 5.2b 翻译（可选） --- */
-    const zhByUrl = new Map();
-    if (cfg.translate) {
-      const need = uniq
-        .map((it, i) => ({ id: i + 1, url: it.url, text: textByUrl.get(it.url) || '' }))
-        .filter((x) => x.text);
-
-      if (need.length) {
-        setPhase(tabId, 2, '翻译成中文…', 62);
-        try {
-          const zh = await Ai.translate(need.map((x) => ({ id: x.id, text: x.text })), cfg);
-          need.forEach((x) => { if (zh[x.id]) zhByUrl.set(x.url, zh[x.id]); });
-          setPhase(tabId, 2, `翻译完成（${zhByUrl.size}/${need.length} 段）`, 65, 'ok');
-        } catch (e) {
-          setPhase(tabId, 2, '翻译失败：' + e.message + '（原文照常可用）', 65, 'err');
-        }
-      }
-    }
-
     /* --- 5.3 组装 --- */
+    // 翻译结果容器：必须在这里就声明，5.4b 才填；顺序颠倒会踩 TDZ（Cannot access before initialization）
+    const zhByUrl = new Map();
+
     const globalTranscript = uniq
-      .map((it, i) => `【音频 ${i + 1}：${it.name || shortName(it.url)}】\n${textByUrl.get(it.url) || '(无内容)'}`)
+      .map((it, i) => {
+        const q = pairs.find((p) => (p.audios || []).some(function (a) {
+          return (a && a.url ? a.url : a) === it.url;
+        }));
+        const tag = q ? `（第 ${q.index + 1} 题）` : '';
+        return `【音频 ${i + 1}：${it.name || shortName(it.url)}${tag}】\n${textByUrl.get(it.url) || '(无内容)'}`;
+      })
       .join('\n\n');
 
-    const globalZh = zhByUrl.size
-      ? uniq
-          .map((it, i) => `【音频 ${i + 1}：${it.name || shortName(it.url)}】\n${zhByUrl.get(it.url) || '(未翻译)'}`)
-          .join('\n\n')
-      : '';
 
     const blocks = pairs.map((p) => {
       const audios = (p.audios || []).map(normAudio).filter((a) => a && a.url);
@@ -397,6 +386,7 @@ async function runJob(tabId, payload) {
         questionMissing: !!q.questionMissing,
         options: q.options || [],
         audioUrls: audios.map((a) => a.url),
+        audioNames: audios.map((a) => a.name || shortName(a.url)),
         transcript: tr,
         zh: zh
       };
@@ -422,27 +412,88 @@ async function runJob(tabId, payload) {
 
     let answers = {};
     let raw = '';
+    let aiError = '';
     try {
       const res = await Ai.answer({ blocks, globalTranscript, questions }, cfg);
       answers = res.answers;
       raw = res.raw;
 
-      // 有题没答出来就补问一次，只带缺的那几道
-      const missing = blocks.map((b) => b.index + 1).filter((n) => !answers[n]);
-      if (missing.length && missing.length < blocks.length) {
-        setPhase(tabId, 3, `补答 ${missing.length} 题…`, 82);
+      // 有题没答出来就补问一次
+      // —— 注意：一题都没答出来（missing 等于全部）时以前直接跳过了，那是 bug；
+      //    这种情况改用「严格格式」整轮重试，只输出 `1:A` 一行一题。
+      const need = blocks.map((b) => b.index + 1).filter((n) => !answers[n]);
+      if (need.length) {
+        const all = need.length === blocks.length;
+        const subset = all ? blocks : blocks.filter((b) => need.indexOf(b.index + 1) >= 0);
+
+        setPhase(
+          tabId, 3,
+          all ? `一题都没解出来，改用严格格式重试…` : `补答 ${need.length} 题…`,
+          all ? 78 : 82
+        );
+
         try {
           const retry = await Ai.answer(
-            { blocks: blocks.filter((b) => missing.indexOf(b.index + 1) >= 0), globalTranscript, questions },
-            cfg
+            { blocks: subset, globalTranscript, questions },
+            cfg,
+            { strict: true }
           );
-          Object.assign(answers, retry.answers);
-          raw += '\n\n--- 补答 ---\n' + (retry.raw || '');
+
+          // 补答是按 subset 的 1..k 编号回话的，要映射回原始题号
+          const idxOf = subset.map((b) => b.index + 1);
+          Object.keys(retry.answers).forEach((k) => {
+            const pos = parseInt(k, 10);
+            if (!pos) return;
+            const orig = all ? pos : idxOf[pos - 1];
+            if (orig && retry.answers[k]) answers[orig] = retry.answers[k];
+          });
+
+          raw += '\n\n--- 补答（严格格式） ---\n' + (retry.raw || '');
         } catch (e2) { /* 补答失败不影响已有答案 */ }
       }
     } catch (e) {
+      aiError = e.message || String(e);
       setPhase(tabId, 3, 'AI 作答失败：' + e.message + '（原文已拿到，可手动判断）', 85, 'err');
     }
+
+    if (!aiError && blocks.length && !blocks.some((b) => answers[b.index + 1])) {
+      const peek = String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+      aiError = peek
+        ? 'AI 回了内容但没认出答案格式，它说的是：「' + peek + '」'
+        : 'AI 返回了空内容（额度用完 / 网页版没登录 / 模型名不对）';
+    }
+
+    /* --- 5.4b 翻译（可选，放在答题之后：先出答案，翻译挂了不影响作答） --- */
+    if (cfg.translate) {
+      const need = uniq
+        .map((it, i) => ({ id: i + 1, url: it.url, text: textByUrl.get(it.url) || '' }))
+        .filter((x) => x.text);
+
+      if (need.length) {
+        setPhase(tabId, 3, '翻译成中文…', 88);
+        try {
+          const zh = await Ai.translate(need.map((x) => ({ id: x.id, text: x.text })), cfg);
+          need.forEach((x) => { if (zh[x.id]) zhByUrl.set(x.url, zh[x.id]); });
+          setPhase(tabId, 3, `翻译完成（${zhByUrl.size}/${need.length} 段）`, 92, 'ok');
+        } catch (e) {
+          setPhase(tabId, 3, '翻译失败：' + e.message + '（原文照常可用）', 92, 'err');
+        }
+      }
+    }
+
+    // 翻译是在答题之后做的，所以中文要在这时候回填（组装阶段填的都是空串）
+    const globalZh = zhByUrl.size
+      ? uniq
+          .map((it, i) => `【音频 ${i + 1}：${it.name || shortName(it.url)}】\n${zhByUrl.get(it.url) || '(未翻译)'}`)
+          .join('\n\n')
+      : '';
+
+    blocks.forEach((b) => {
+      b.zh = (b.audioUrls || [])
+        .map((u) => zhByUrl.get(u) || '')
+        .filter(Boolean)
+        .join('\n');
+    });
 
     /* --- 5.5 回传 --- */
     const resultPairs = blocks.map((b) => ({
@@ -469,6 +520,7 @@ async function runJob(tabId, payload) {
         zh: zhByUrl.get(it.url) || ''
       })),
       translated: zhByUrl.size > 0,
+      aiError,
       finishedAt: Date.now()
     };
 

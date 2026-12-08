@@ -47,10 +47,22 @@ window.__CXH_EXTRACT = (function () {
 
   /* ---------------- 文字工具 ---------------- */
 
+  /* 我们自己注入到页面上的节点（「显示文字」按钮、译文框、面板宿主）。
+   * 这些必须从取文字里排除：TreeWalker 不跳过 display:none 的节点，
+   * 一旦混进来，题干就会变成「显示文字 EN Twenty three. What is ...」。 */
+  var OWN_UI_SEL = '[data-cxh],.cxh-tx-box,.cxh-tx-btn,#__cxh_host';
+
+  function inOwnUi(node) {
+    var el = node && node.nodeType === 3 ? node.parentNode : node;
+    if (!el || !el.closest) return false;
+    try { return !!el.closest(OWN_UI_SEL); } catch (e) { return false; }
+  }
+
   function cleanText(root) {
     if (!root) return '';
     var c = root.cloneNode(true);
-    c.querySelectorAll('script,style,noscript,img,audio,video,canvas,svg,iframe').forEach(function (n) { n.remove(); });
+    c.querySelectorAll('script,style,noscript,img,audio,video,canvas,svg,iframe,' + OWN_UI_SEL)
+      .forEach(function (n) { n.remove(); });
     var t = (c.innerText || c.textContent || '').replace(/\u00a0/g, ' ');
     return t.replace(/[ \t]+/g, ' ').trim();
   }
@@ -100,6 +112,9 @@ window.__CXH_EXTRACT = (function () {
   function optionText(row) {
     if (!row) return '';
     var c = row.cloneNode(true);
+
+    // 我们自己插进来的东西（译文框、按钮）一律不算选项内容
+    c.querySelectorAll(OWN_UI_SEL).forEach(function (n) { n.remove(); });
 
     // 删掉「独立字母徽标」：整个元素只剩一个大写字母
     Array.prototype.slice.call(c.querySelectorAll('*')).forEach(function (el) {
@@ -231,6 +246,7 @@ window.__CXH_EXTRACT = (function () {
       if (endEl && comesBefore(endEl, n)) break;
       if (prevEl && !comesBefore(prevEl, n)) continue;
       if (!n.nodeValue) continue;
+      if (inOwnUi(n)) continue;
       var t = n.nodeValue.replace(/\s+/g, ' ').trim();
       if (!t || isJunk(t)) continue;
       var p = n.parentNode;
@@ -322,6 +338,20 @@ window.__CXH_EXTRACT = (function () {
 
   /* ---------------- 主入口 ---------------- */
 
+  /* 同一个 anchor 可能被两套选择器重复收进来，按 url / objectid 去重 */
+  function uniqAudios(list) {
+    var seen = {};
+    var out = [];
+    (list || []).forEach(function (a) {
+      if (!a) return;
+      var k = a.url || a.objectid || a.name;
+      if (!k || seen[k]) return;
+      seen[k] = 1;
+      out.push(a);
+    });
+    return out;
+  }
+
   function questions() {
     var groups = optionGroups();
     var anchors = audioAnchors();
@@ -337,8 +367,11 @@ window.__CXH_EXTRACT = (function () {
         return comesBefore(a.el, g.anchor);
       });
 
-      var chosen = windowAudios.length ? windowAudios[windowAudios.length - 1] : lastAudio;
-      if (windowAudios.length) lastAudio = chosen;
+      // 一道题可能挂两段音频（Q1-1、Q1-2），窗口里的全要，不能只留最后一个
+      var list = windowAudios.length
+        ? windowAudios
+        : (lastAudio ? [lastAudio] : []);
+      if (windowAudios.length) lastAudio = windowAudios[windowAudios.length - 1];
 
       var options = g.rows.map(optionText);
       var realIds = g.rows.map(optionRealId);
@@ -352,9 +385,9 @@ window.__CXH_EXTRACT = (function () {
         type: headerTypeOf(frags),
         options: options,
         realIds: realIds,
-        audios: chosen
-          ? [{ url: chosen.url || '', name: chosen.name || '', objectid: chosen.objectid || '' }]
-          : []
+        audios: uniqAudios(list).map(function (a) {
+          return { url: a.url || '', name: a.name || '', objectid: a.objectid || '' };
+        })
       });
 
       prevAnchor = g.anchor;

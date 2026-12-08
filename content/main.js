@@ -87,6 +87,11 @@
       aiKey: cfg.aiKey,
       aiModel: cfg.aiModel,
       translate: !!cfg.translate,
+      translateLang: cfg.translateLang,
+      speakerStyle: cfg.speakerStyle,
+      trBase: cfg.trBase,
+      trKey: cfg.trKey,
+      trModel: cfg.trModel,
       keepTab: !!cfg.keepTab
     };
   }
@@ -228,7 +233,15 @@
               options: q.options, questionMissing: q.questionMissing
             };
           }),
-          pairs: pairs.map(function (p) { return { index: p.index, audios: p.audios }; }),
+          pairs: pairs.map(function (p) {
+            return {
+              index: p.index,
+              // 后台要的是 URL 字符串数组，不是 {url,name} 对象
+              audios: (p.audios || []).map(function (a) {
+                return a && a.url ? a.url : a;
+              }).filter(function (u) { return typeof u === 'string' && u; })
+            };
+          }),
           audioUrls: audioUrls,
           paired: pairOk,
           cfg: cfgPayload(cfg)
@@ -494,6 +507,17 @@
     applyOne(e.detail.q, e.detail.o);
   });
   window.addEventListener('__cxh_copy', copyAnswers);
+
+  /* 复制 AI 原始回复 —— 答不出来时用它对照，排错不再靠猜 */
+  window.addEventListener('__cxh_copy_raw', function () {
+    var res = lastResult || __CXH_UI.getResult();
+    var raw = (res && res.raw) || '';
+    if (!raw) { __CXH_UI.toast('没有可复制的原始回复'); return; }
+    navigator.clipboard.writeText(raw).then(
+      function () { __CXH_UI.toast('已复制 AI 原始回复 ' + raw.length + ' 字'); },
+      function () { __CXH_UI.toast('复制失败'); }
+    );
+  });
   window.addEventListener('__cxh_answer_only', function (e) {
     answerOnly(e.detail.transcript);
   });

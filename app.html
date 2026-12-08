@@ -131,7 +131,7 @@
       <div class="logo">🎧</div>
       <div>
         <div class="n">学习通听力助手</div>
-        <div class="v" id="ver">v1.3.0</div>
+        <div class="v" id="ver">v1.3.1</div>
       </div>
     </div>
     <nav>
@@ -291,6 +291,48 @@
           <button class="btn" id="testAi">测试连通</button>
         </div>
         <div class="result" id="aiResult"></div>
+      </div>
+
+      <div class="card">
+        <h2>翻译</h2>
+        <div class="h">原文翻成什么语言、谁在说话怎么标，都在这里定。</div>
+
+        <div class="row">
+          <div class="field">
+            <label class="f">目标语言</label>
+            <input type="text" id="translateLang" placeholder="简体中文">
+            <div class="hint">可以直接写「繁体中文」「日语」。</div>
+          </div>
+          <div class="field">
+            <label class="f">说话人标注</label>
+            <select id="speakerStyle">
+              <option value="auto">自动：有名字用名字，没有就男/女</option>
+              <option value="gender">只用男/女</option>
+              <option value="off">不标注，只译文字</option>
+            </select>
+            <div class="hint">对话里出现 Jose、Mary 这类名字时，「自动」会写成「乔斯：」「玛丽：」。</div>
+          </div>
+        </div>
+
+        <div class="h" style="margin-bottom:8px">翻译通道（留空就跟着上面的答题通道走）</div>
+        <div class="row">
+          <div class="field">
+            <label class="f">Base URL</label>
+            <input type="text" id="trBase" placeholder="留空 = 跟随答题通道">
+          </div>
+          <div class="field">
+            <label class="f">模型</label>
+            <input type="text" id="trModel" placeholder="留空 = 跟随答题通道">
+          </div>
+        </div>
+        <div class="field">
+          <label class="f">API Key</label>
+          <input type="password" id="trKey" placeholder="留空 = 跟随答题通道" autocomplete="off">
+        </div>
+
+        <div class="actions">
+          <button class="btn pri" id="saveTr">保存</button>
+        </div>
       </div>
 
       <div class="card">

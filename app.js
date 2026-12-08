@@ -3,7 +3,8 @@
   var FIELDS = [
     'asrProvider', 'asrBase', 'asrKey', 'asrModel', 'asrLang',
     'aiProvider', 'aiBase', 'aiKey', 'aiModel',
-    'autoApplyDelay', 'downloadFolder'
+    'autoApplyDelay', 'downloadFolder',
+    'translateLang', 'speakerStyle', 'trBase', 'trKey', 'trModel'
   ];
   var CHECKS = ['autoShow', 'keepTab', 'autoApply', 'translate'];
 
@@ -95,6 +96,9 @@
       asrProvider: f.asrProvider, asrBase: f.asrBase, asrKey: f.asrKey,
       asrModel: f.asrModel, asrLang: f.asrLang,
       aiProvider: f.aiProvider, aiBase: f.aiBase, aiKey: f.aiKey, aiModel: f.aiModel,
+      translate: f.translate,
+      translateLang: f.translateLang, speakerStyle: f.speakerStyle,
+      trBase: f.trBase, trKey: f.trKey, trModel: f.trModel,
       keepTab: f.keepTab
     };
   }
@@ -128,6 +132,8 @@
         $('aiBase').value = 'https://api.deepseek.com';
         $('aiModel').value = 'deepseek-chat';
       }
+      if (!c.translateLang) $('translateLang').value = '简体中文';
+      if (!c.speakerStyle) $('speakerStyle').value = 'auto';
       if (c.autoApplyDelay == null) $('autoApplyDelay').value = '3';
       if (!c.downloadFolder) $('downloadFolder').value = '学习通听力';
 
@@ -158,9 +164,16 @@
       var pa = $('ovAsrSub');
       if (pa && c.translate) pa.textContent += ' · 翻译开';
 
+      var STYLE_NAME = { auto: '名字优先', gender: '只用男女', off: '不标注' };
+      var trLine = (c.translate ? '自动开' : '自动关') +
+        ' · ' + (c.translateLang || '简体中文') +
+        ' · ' + (STYLE_NAME[c.speakerStyle] || '名字优先');
+
       var last = $('ovLast');
       if (!h.length) {
-        last.innerHTML = '<div class="kv"><span class="k">还没有记录</span><span class="v">—</span></div>';
+        last.innerHTML =
+          '<div class="kv"><span class="k">还没有记录</span><span class="v">—</span></div>' +
+          kv('翻译', trLine);
         return;
       }
       var r = h[0];
@@ -169,6 +182,7 @@
         kv('时间', new Date(r.ts).toLocaleString('zh-CN')) +
         kv('题量', r.count + ' 题 · 答出 ' + r.answered + ' 题') +
         kv('答案', ans || '—') +
+        kv('翻译', trLine) +
         kv('转写缓存', ((Object.keys(c.cxhCache || {}).length) || 0) + ' 条');
     });
   }
@@ -260,6 +274,7 @@
   $('saveAsr').onclick = save;
   $('saveAi').onclick = save;
   $('saveMisc').onclick = save;
+  $('saveTr').onclick = save;
 
   document.addEventListener('keydown', function (e) {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
