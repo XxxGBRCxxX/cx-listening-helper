@@ -285,6 +285,22 @@ async function runJob(tabId, payload) {
       uniq.push(it);
     }
 
+    /* 按页面 DOM 顺序重排：大题头部的短文在最上面，各小题依次在后。
+     * 不排的话 items 是先「逐题音频」再「整页音频」，短文会被顶到最后，
+     * 看着像「短文顶替了最后一题」。 */
+    const pageOrder = new Map();
+    (audioUrls || []).forEach((u, i) => {
+      const s = u && u.url ? u.url : u;
+      if (s && !pageOrder.has(s)) pageOrder.set(s, i);
+    });
+    if (pageOrder.size) {
+      uniq.sort((a, b) => {
+        const ia = pageOrder.has(a.url) ? pageOrder.get(a.url) : 1e9;
+        const ib = pageOrder.has(b.url) ? pageOrder.get(b.url) : 1e9;
+        return ia - ib;
+      });
+    }
+
     if (!uniq.length) {
       const bad = items.find((x) => x.resolveError);
       throw new Error(

@@ -20,12 +20,34 @@
 
   var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 
+  /* 音频地址按「页面 DOM 顺序」优先，抓包结果补在后面。
+   * extract 的 audioAnchors() 已经用 comesBefore 排过序，大题头部的短文自然在最前面；
+   * 抓包列表只负责补上「DOM 里读不到地址」的那种。
+   * 以前这里直接返回抓包列表，短文会被排到最后，看着像顶替了最后一题。 */
   function collectAudios() {
     return new Promise(function (res) {
       var done = false;
-      var finish = function (l) { if (done) return; done = true; res(l || []); };
+      var finish = function (sniffed) {
+        if (done) return;
+        done = true;
 
-      // 后台没回话也别卡死
+        var out = [];
+        var push = function (u) {
+          if (!u || typeof u !== 'string') return;
+          if (!/^https?:/i.test(u)) return;
+          if (out.indexOf(u) >= 0) return;
+          out.push(u);
+        };
+
+        try {
+          ((__CXH_EXTRACT.audioAnchors && __CXH_EXTRACT.audioAnchors()) || [])
+            .forEach(function (a) { push(a && a.url); });
+        } catch (e) {}
+
+        (sniffed || []).forEach(push);
+        res(out);
+      };
+
       setTimeout(function () {
         try { finish(__CXH_SNIFF.collect()); } catch (e) { finish([]); }
       }, 800);

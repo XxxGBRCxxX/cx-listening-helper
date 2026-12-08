@@ -119,13 +119,13 @@
 本仓库自带可运行成品：
 
 ```
-https://github.com/XxxGBRCxxX/cx-listening-helper/raw/main/dist/cx-listening-extension-1.7.2.zip
+https://github.com/XxxGBRCxxX/cx-listening-helper/raw/main/dist/cx-listening-extension-1.7.3.zip
 ```
 
-[点此直接下载](https://github.com/XxxGBRCxxX/cx-listening-helper/raw/main/dist/cx-listening-extension-1.7.2.zip)（91,448 字节 / 0.09 MB）—— 也可以到仓库 dist/ 目录自己取。
+[点此直接下载](https://github.com/XxxGBRCxxX/cx-listening-helper/raw/main/dist/cx-listening-extension-1.7.3.zip)（92,695 字节 / 0.09 MB）—— 也可以到仓库 dist/ 目录自己取。
 
 ```
-SHA256  e2c286467c233787c66f03588a96ee1895edb9bb807c668e725b0be1ee71f98c
+SHA256  a7bf1758ff570fba517e2db2120b127297be45d12891473d48a4247f935c7295
 ```
 
 解压后 manifest.json 就在最外层：chrome://extensions → 开发者模式 → 加载已解压的扩展程序 → 选这个文件夹。
@@ -176,7 +176,7 @@ Chrome / Edge（依赖扩展 API）。
 
 ## 现状与已知不足
 
-v1.7.2 全链路可用；只适配 exam-ans 页面，改版要手改 OPT_GROUP_SELS；自定义 radio 有 isTrusted 校验时只能手点。
+v1.7.3 全链路可用；只适配 exam-ans 页面，改版要手改 OPT_GROUP_SELS；自定义 radio 有 isTrusted 校验时只能手点。
 
 ## 交流
 
@@ -188,9 +188,9 @@ QQ 群：**1131347924**
 
 完整变更见 [CHANGELOG.md](CHANGELOG.md)。最近三条：
 
+- **v1.7.3** 音频顺序按页面 DOM 走，不再把短文顶到最后
 - **v1.7.2** 照真实 HTML 校准：passage 被错当成第 1 题的音频
 - **v1.7.1** 原文没问题、作答却为 0：三处「静默失败」全堵上
-- **v1.7.0** 把「共用短文」带给模型（这才是答 0 题的真因）+ 答案解析放宽
 
 ## 声明
 

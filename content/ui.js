@@ -117,6 +117,7 @@ window.__CXH_UI = (function () {
     '.o.done .k{background:#2da44e;color:#fff}',
     '.o.done .v{color:#116329;font-weight:600}',
     '.o .ck{margin-left:auto;color:#2da44e;font-size:11px;opacity:0;transition:opacity .2s}',
+    '.o.nonopts{background:#fff8c5;border-color:#e6d27a;color:#7d4e00;cursor:default;font-size:11.5px}',
     '.o.done .ck{opacity:1}',
 
     /* transcript */
@@ -567,6 +568,10 @@ window.__CXH_UI = (function () {
         var stem = p.questionMissing || !p.title
           ? '<span class="none">（无印刷题干，问题在录音里）</span>'
           : escapeHtml(p.title);
+
+        if (!opts) {
+          opts = '<div class="o nonopts">选项没读到（页面结构不认识），这题只能自己对着原文判断</div>';
+        }
 
         var ansTxt = p.answer
           ? '<span class="val">' + escapeHtml(p.answer) + '</span>'

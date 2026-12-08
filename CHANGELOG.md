@@ -1,4 +1,4 @@
-# 学习通听力助手（Edge / Chrome 扩展）· v1.7.2
+# 学习通听力助手（Edge / Chrome 扩展）· v1.7.3
 
 嗅探当前考试页的听力音频 → 语音转文字 → 交给 AI 逐题出答案 → 面板里点一下即可应用到页面（或「全部应用」）。
 还能**逐条看每段听力的原文、翻成中文、把页面上的播放器直接换成文字**。
@@ -8,6 +8,28 @@
 ---
 
 ## 变更记录
+
+### v1.7.3 —— 音频顺序按页面 DOM 走，不再把短文顶到最后
+
+你截图里「原文排在第 5 个、像是顶替了最后一题」是**排序**问题，不是配对问题：
+
+```
+抓包列表:  Q27 → Q28 → Q29 → Q30 → passage3     ← 按请求先后
+页面顺序:  passage3 → Q27 → Q28 → Q29 → Q30     ← 按 DOM
+```
+
+`main.js` 的 `collectAudios()` 返回的是抓包结果，`background.js` 的 `uniq` 又按「先逐题、后整页」拼，
+于是短文永远排在末尾。现在两处都改了：
+
+- `collectAudios()` 以 `__CXH_EXTRACT.audioAnchors()` 为主（它用 `comesBefore` 排过序），抓包列表只补
+  「DOM 里读不到地址」的那些，补在后面
+- `background.js` 拿到 `audioUrls` 后按它的下标给 `uniq` 排序
+
+实测（真实 HTML fixture）：`audioAnchors()` = `["passage3.mp3","Q27.mp3","Q28.mp3","Q29.mp3","Q30.mp3"]`
+⇒ 面板「原文」第一条就是`（公共材料，所有题共用）`，后面四题依次排开。
+
+**选项读不到时说明白**：某题 `options` 为空时，答案卡里原来什么都不显示（看着像「这题没选项」），
+现在给一条黄底提示「选项没读到（页面结构不认识），这题只能自己对着原文判断」。
 
 ### v1.7.2 —— 照真实 HTML 校准：passage 被错当成第 1 题的音频
 
@@ -730,7 +752,7 @@ key 只存在 `chrome.storage.local`，不上传任何地方。
 ## 九、文件结构
 
 ```
-manifest.json          MV3 清单（v1.7.2）
+manifest.json          MV3 清单（v1.7.3）
 background.js          嗅探汇总 / 抓字节 / ASR / 清洗 / 翻译 / AI / 状态机 / 缓存 / 历史 / 自测 / 导出 / 下载
 lib/asr.js             语音识别：OpenAI 兼容 / 百炼 / 关闭
 lib/dialogue.js        说话人识别与分段（Woman/Man、女/男）
