@@ -147,9 +147,9 @@ Chrome / Edge（依赖扩展 API）。
 
 ## 引用的资源与接口
 
-- [object Object]
-- [object Object]
-- [object Object]
+- [DeepSeek 网页版（免 key 答题通道）](https://chat.deepseek.com/)
+- [学习通音频播放器模块](https://mooc1.chaoxing.com/module/audioplay.html)
+- [学习通音频 CDN](https://s2.cldisk.com)
 
 ## 关于 Vibe Coding
 
