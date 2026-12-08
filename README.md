@@ -136,13 +136,13 @@ Chrome / Edge（依赖扩展 API）。
 
 本项目在设计与实现过程中参考了以下开源项目与技术资料：
 
-- [硅基流动 SenseVoice 接口（OpenAI 兼容）](https://api.siliconflow.cn/v1)
+- [硅基流动 SenseVoice 接口](https://api.siliconflow.cn/v1) — OpenAI 兼容
 - [OpenAI Whisper 接口](https://api.openai.com/v1)
 - [Groq Whisper 接口](https://api.groq.com/openai/v1)
 - [DeepSeek API](https://api.deepseek.com)
 - [阿里云百炼多模态识别接口](https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation)
-- [超星音频状态接口（取直链）](https://mooc1.chaoxing.com/ananas/status/)
-- [MetaQiu/xxtSignApi（学习通接口签名方式参考（请求构造对照））](https://github.com/MetaQiu/xxtSignApi)
+- [超星音频状态接口](https://mooc1.chaoxing.com/ananas/status/) — 取直链
+- [MetaQiu/xxtSignApi](https://github.com/MetaQiu/xxtSignApi) — 学习通接口签名方式参考（请求构造对照）
 
 感谢原作者的公开工作。
 
