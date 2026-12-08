@@ -142,6 +142,7 @@ Chrome / Edge（依赖扩展 API）。
 - [DeepSeek API](https://api.deepseek.com)
 - [阿里云百炼多模态识别接口](https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation)
 - [超星音频状态接口（取直链）](https://mooc1.chaoxing.com/ananas/status/)
+- [MetaQiu/xxtSignApi（学习通接口签名方式参考（请求构造对照））](https://github.com/MetaQiu/xxtSignApi)
 
 感谢原作者的公开工作。
 
