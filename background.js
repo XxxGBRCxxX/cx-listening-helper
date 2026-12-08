@@ -368,7 +368,7 @@ async function runJob(tabId, payload) {
         const q = pairs.find((p) => (p.audios || []).some(function (a) {
           return (a && a.url ? a.url : a) === it.url;
         }));
-        const tag = q ? `（第 ${q.index + 1} 题）` : '';
+        const tag = q ? `（第 ${q.index + 1} 题）` : '（公共材料，所有题共用）';
         return `【音频 ${i + 1}：${it.name || shortName(it.url)}${tag}】\n${textByUrl.get(it.url) || '(无内容)'}`;
       })
       .join('\n\n');
@@ -392,6 +392,19 @@ async function runJob(tabId, payload) {
       };
     });
 
+    /* 不属于任何题的音频（最典型的是「Questions 27 to 30 are based on the passage…」那段短文）
+     * 必须单独拎出来当公共材料 —— 否则模型只拿到几个问句 + 选项，等于没有材料 */
+    const pairedUrlSet = new Set();
+    pairs.forEach((pr) => (pr.audios || []).forEach((a) => {
+      const u = a && a.url ? a.url : a;
+      if (u) pairedUrlSet.add(u);
+    }));
+    const commonTranscript = uniq
+      .filter((it) => !pairedUrlSet.has(it.url))
+      .map((it) => textByUrl.get(it.url) || '')
+      .filter(Boolean)
+      .join('\n');
+
     const anyTranscript = blocks.some((b) => b.transcript) ||
       uniq.some((it) => textByUrl.get(it.url));
 
@@ -414,7 +427,7 @@ async function runJob(tabId, payload) {
     let raw = '';
     let aiError = '';
     try {
-      const res = await Ai.answer({ blocks, globalTranscript, questions }, cfg);
+      const res = await Ai.answer({ blocks, globalTranscript, commonTranscript, questions }, cfg);
       answers = res.answers;
       raw = res.raw;
 
@@ -434,7 +447,7 @@ async function runJob(tabId, payload) {
 
         try {
           const retry = await Ai.answer(
-            { blocks: subset, globalTranscript, questions },
+            { blocks: subset, globalTranscript, commonTranscript, questions },
             cfg,
             { strict: true }
           );
@@ -511,6 +524,7 @@ async function runJob(tabId, payload) {
     const result = {
       pairs: resultPairs,
       globalTranscript,
+      commonTranscript,
       globalZh,
       raw,
       audios: uniq.map((it) => ({

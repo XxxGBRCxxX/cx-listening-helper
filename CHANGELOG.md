@@ -1,4 +1,4 @@
-# 学习通听力助手（Edge / Chrome 扩展）· v1.6.1
+# 学习通听力助手（Edge / Chrome 扩展）· v1.7.0
 
 嗅探当前考试页的听力音频 → 语音转文字 → 交给 AI 逐题出答案 → 面板里点一下即可应用到页面（或「全部应用」）。
 还能**逐条看每段听力的原文、翻成中文、把页面上的播放器直接换成文字**。
@@ -8,6 +8,45 @@
 ---
 
 ## 变更记录
+
+### v1.7.0 —— 把「共用短文」带给模型（这才是答 0 题的真因）+ 答案解析放宽
+
+看你的「原文」截图就明白了：
+
+```
+Questions 27 to 30 are based on the passage you have just...
+【音频 2：audio.mp3（第 1 题）】Twenty-seven, according to the speaker, why should we maintain good health?
+【音频 3：audio.mp3（第 2 题）】Twenty-eight. What is the problem with modern medicine?
+【音频 4：audio.mp3（第 3 题）】Twenty nine. What does the speaker think about all the books…
+【音频 5：audio.mp3（第 4 题）】Thirty. What is the speaker's attitude toward health?
+```
+
+**音频 1 没有「（第 N 题）」标签** —— 它就是那段 passage。四个问句本身没有任何上下文，
+答案全在 passage 里，而这段 passage 一直没被塞进 prompt。模型手里只有四个问句 + 选项，只能瞎猜。
+
+修法：`runJob` 里算出「不属于任何题的音频」（`pairedUrlSet` 之外的），把它们的转写合成
+`commonTranscript`，随 `Ai.answer` 下发；`buildPrompt` 把它放在**所有题目之前**：
+
+```
+【所有题共用的听力材料】
+Questions 27 to 30 are based on the passage you have just heard. Good health is the most valuable thing…
+以上是这几道题共用的短文，下面的每题都要结合它来答。
+```
+
+补答那一轮（`strict` 重试）也一起带上，否则重试时又回到没有材料的状态。
+面板「原文」里这类音频现在标成 `（公共材料，所有题共用）`，不再是空白标签。
+
+**答案解析放宽**（`parseAnswers`）：原来只有 11 种写法能认，实测这两种真实输出会丢答案 ——
+
+| 模型输出 | 修前 | 修后 |
+|---|---|---|
+| `1-B 2-B 3-C 4-D` | 只认到 `{1:B}` | 四题全中 |
+| `B\nB\nC\nD`（一行一个裸字母） | 只认到 `{1:B}` | `{1:B,2:B,3:C,4:D}` |
+
+具体：全文扫描的编号分隔符加上 `-` `—`；新增「一行一个裸字母」兜底（只在编号类全都没命中时才用）。
+
+`t9.mjs` 14 条把常用形态全钉住：`1:B` / `1. B` / `第1题：B` / `1) B` / `1-B` / `**1:B**` / 全角冒号 /
+带前后分析文字 / 带括号解释 / 裸字母 / 顿号 / 多选 `AB` / `?` / 空串。
 
 ### v1.6.1 —— 把「问题」真正带进 prompt，并修掉 v1.6.0 自己引入的 TDZ 崩溃
 
@@ -610,7 +649,7 @@ key 只存在 `chrome.storage.local`，不上传任何地方。
 ## 九、文件结构
 
 ```
-manifest.json          MV3 清单（v1.6.1）
+manifest.json          MV3 清单（v1.7.0）
 background.js          嗅探汇总 / 抓字节 / ASR / 清洗 / 翻译 / AI / 状态机 / 缓存 / 历史 / 自测 / 导出 / 下载
 lib/asr.js             语音识别：OpenAI 兼容 / 百炼 / 关闭
 lib/dialogue.js        说话人识别与分段（Woman/Man、女/男）
