@@ -12,10 +12,10 @@
 
 **要点**
 
+- 空回包会兜到 reasoning_content，兜不到就报错并带上 finish_reason
 - 共用短文（passage）单独喂给模型，四个问句才有上下文
-- 题干只在录音里时，先到原文里把问句找出来再作答
-- 材料没转全就写 ? 并说明缺什么，不硬给一个 A/B/C/D
-- 答案解析认 1-B / 一行一个裸字母 / 全角冒号等真实写法
+- 材料没转全就写 ? 说明缺什么，不硬给一个 A/B/C/D
+- 答案解析认 1-B / 一行一个裸字母 / 0 起编号 / 全角冒号
 - ASR 与 AI 都在 service worker 里发请求，绕开 CSP
 
 ## 功能（共 40 项）
@@ -119,13 +119,13 @@
 本仓库自带可运行成品：
 
 ```
-https://github.com/XxxGBRCxxX/cx-listening-helper/raw/main/dist/cx-listening-extension-1.7.0.zip
+https://github.com/XxxGBRCxxX/cx-listening-helper/raw/main/dist/cx-listening-extension-1.7.1.zip
 ```
 
-[点此直接下载](https://github.com/XxxGBRCxxX/cx-listening-helper/raw/main/dist/cx-listening-extension-1.7.0.zip)（88,889 字节 / 0.09 MB）—— 也可以到仓库 dist/ 目录自己取。
+[点此直接下载](https://github.com/XxxGBRCxxX/cx-listening-helper/raw/main/dist/cx-listening-extension-1.7.1.zip)（90,216 字节 / 0.09 MB）—— 也可以到仓库 dist/ 目录自己取。
 
 ```
-SHA256  e5e93491880a4a079c8059bafd5efeae0ad92987de391df6c45d499f08090ef5
+SHA256  76ac0f55e3b312324209074b4f3016e590e4cb333bbf0d757e46821a9b7918c4
 ```
 
 解压后 manifest.json 就在最外层，打开 chrome://extensions → 右上角开发者模式 → 加载已解压的扩展程序 → 选这个文件夹。
@@ -176,7 +176,7 @@ Chrome / Edge（依赖扩展 API）。
 
 ## 现状与已知不足
 
-v1.7.0 全链路可用；只适配 exam-ans 页面，改版要手改 OPT_GROUP_SELS；自定义 radio 有 isTrusted 校验时只能手点。
+v1.7.1 全链路可用；只适配 exam-ans 页面，改版要手改 OPT_GROUP_SELS；自定义 radio 有 isTrusted 校验时只能手点。
 
 ## 交流
 
@@ -188,9 +188,9 @@ QQ 群：**1131347924**
 
 完整变更见 [CHANGELOG.md](CHANGELOG.md)。最近三条：
 
-- **v1.7.0** 把「共用短文」单独喂给模型（四个问句本身没上下文，答案全在 passage 里）；答案解析放宽到认 1-B 与一行一个裸字母。
-- **v1.6.1** 题干只在录音里时先去原文找问句；材料不全写 ? 不硬猜；修掉 v1.6.0 的 TDZ 崩溃。
-- **v1.6.0** 答题提到翻译之前，修掉「答出 0 题」的两个真根因。
+- **v1.7.1** 空回包不再静默返回空串（兜到 reasoning_content，再不行就报错带 finish_reason）；答题 max_tokens 抬到 2048；黄条引文取首轮原文；0 起编号的答案也能对齐。
+- **v1.7.0** 把「共用短文」单独喂给模型；答案解析放宽到认 1-B 与一行一个裸字母。
+- **v1.6.1** 题干只在录音里时先去原文找问句；材料不全写 ? 不硬猜；修掉 TDZ 崩溃。
 
 ## 声明
 

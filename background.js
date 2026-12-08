@@ -425,11 +425,13 @@ async function runJob(tabId, payload) {
 
     let answers = {};
     let raw = '';
+    let rawFirst = '';
     let aiError = '';
     try {
       const res = await Ai.answer({ blocks, globalTranscript, commonTranscript, questions }, cfg);
       answers = res.answers;
       raw = res.raw;
+      rawFirst = res.raw || '';
 
       // 有题没答出来就补问一次
       // —— 注意：一题都没答出来（missing 等于全部）时以前直接跳过了，那是 bug；
@@ -470,10 +472,11 @@ async function runJob(tabId, payload) {
     }
 
     if (!aiError && blocks.length && !blocks.some((b) => answers[b.index + 1])) {
-      const peek = String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+      // 用首轮原文取摘要；raw 里拼过「--- 补答 ---」分隔符，直接截会截到分隔符本身
+      const peek = String(rawFirst || raw || '').replace(/\s+/g, ' ').trim().slice(0, 200);
       aiError = peek
-        ? 'AI 回了内容但没认出答案格式，它说的是：「' + peek + '」'
-        : 'AI 返回了空内容（额度用完 / 网页版没登录 / 模型名不对）';
+        ? 'AI 回了内容但没认出答案格式，它开头说的是：「' + peek + '」'
+        : 'AI 返回了空内容（额度用完 / 网页版没登录 / 模型名不对 / 被 max_tokens 截断）';
     }
 
     /* --- 5.4b 翻译（可选，放在答题之后：先出答案，翻译挂了不影响作答） --- */
