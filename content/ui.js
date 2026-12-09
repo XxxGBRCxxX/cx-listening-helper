@@ -24,6 +24,18 @@ window.__CXH_UI = (function () {
     'box-shadow:0 12px 40px rgba(27,31,36,.20),0 2px 6px rgba(27,31,36,.08);overflow:hidden}',
     '.wrap.min{max-height:none}',
     '.wrap.min .body,.wrap.min .foot{display:none}',
+    '.ball{position:absolute;width:52px;height:52px;border-radius:50%;display:none;',
+    'place-items:center;background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;',
+    'font-size:20px;cursor:grab;user-select:none;pointer-events:auto;',
+    'box-shadow:0 6px 22px rgba(29,78,216,.42),0 2px 6px rgba(0,0,0,.18);',
+    'border:2px solid rgba(255,255,255,.85);transition:transform .15s}',
+    '.ball.on{display:grid}',
+    '.ball:hover{transform:scale(1.06)}',
+    '.ball:active{cursor:grabbing}',
+    '.ball .bg{position:absolute;right:-3px;top:-3px;min-width:19px;height:19px;border-radius:10px;',
+    'background:#111827;color:#fff;font-size:10.5px;font-weight:700;display:none;',
+    'place-items:center;padding:0 5px;border:2px solid #fff}',
+    '.ball .bg.on{display:grid}',
 
     /* header */
     '.hd{display:flex;align-items:center;gap:8px;padding:9px 10px 9px 12px;',
@@ -284,6 +296,11 @@ window.__CXH_UI = (function () {
     '  </div>',
 
     '  <div class="toast" data-ref="toast"></div>',
+    '</div>',
+
+    '<div class="ball" data-ref="ball" title="展开面板（可拖动）">',
+    '  <span data-ref="ballIcon">\uD83C\uDFA7</span>',
+    '  <span class="bg" data-ref="ballN"></span>',
     '</div>'
   ].join('\n');
 
@@ -306,11 +323,11 @@ window.__CXH_UI = (function () {
 
     var box = document.createElement('div');
     box.innerHTML = HTML;
-    root.appendChild(box.firstElementChild || box);
+    while (box.firstElementChild) root.appendChild(box.firstElementChild);
 
     var wrap = root.querySelector('.wrap');
     ['hd', 'dot', 'fill', 'status', 'nAudio', 'nQ', 'nAns', 'tabAns', 'tabAu',
-      'txBox', 'txInput', 'toast', 'menu', 'autobar', 'autoBtn', 'langbar']
+      'txBox', 'txInput', 'toast', 'menu', 'autobar', 'autoBtn', 'langbar', 'ball', 'ballN']
       .forEach(function (k) {
         el[k] = root.querySelector('[data-ref="' + k + '"]');
       });
@@ -336,6 +353,41 @@ window.__CXH_UI = (function () {
     });
     window.addEventListener('mouseup', function () { drag = null; });
 
+    /* ---- 悬浮球：收起后变成可拖动的圆球，点一下还原 ---- */
+    var ballDrag = null, ballMoved = false;
+
+    function toBall() {
+      var r = wrap.getBoundingClientRect();
+      el.ball.style.left = Math.max(4, Math.min(window.innerWidth - 58, r.right - 54)) + 'px';
+      el.ball.style.top = Math.max(4, Math.min(window.innerHeight - 58, r.top)) + 'px';
+      wrap.style.display = 'none';
+      el.ball.classList.add('on');
+    }
+    function fromBall() {
+      el.ball.classList.remove('on');
+      wrap.style.display = 'flex';
+    }
+
+    el.ball.addEventListener('mousedown', function (e) {
+      var r = el.ball.getBoundingClientRect();
+      ballDrag = { x: e.clientX - r.left, y: e.clientY - r.top };
+      ballMoved = false;
+      e.preventDefault();
+    });
+    window.addEventListener('mousemove', function (e) {
+      if (!ballDrag) return;
+      var x = Math.max(0, Math.min(window.innerWidth - 54, e.clientX - ballDrag.x));
+      var y = Math.max(0, Math.min(window.innerHeight - 54, e.clientY - ballDrag.y));
+      if (Math.abs(x - parseFloat(el.ball.style.left || 0)) > 2 ||
+          Math.abs(y - parseFloat(el.ball.style.top || 0)) > 2) ballMoved = true;
+      el.ball.style.left = x + 'px';
+      el.ball.style.top = y + 'px';
+    });
+    window.addEventListener('mouseup', function () {
+      if (ballDrag && !ballMoved) fromBall();
+      ballDrag = null;
+    });
+
     // 头部按钮
     root.querySelector('[data-act="setting"]').onclick = function (e) {
       e.stopPropagation();
@@ -343,9 +395,7 @@ window.__CXH_UI = (function () {
     };
     root.querySelector('[data-act="min"]').onclick = function (e) {
       e.stopPropagation();
-      minimised = !minimised;
-      wrap.classList.toggle('min', minimised);
-      this.textContent = minimised ? '+' : '–';
+      toBall();
     };
     root.querySelector('[data-act="close"]').onclick = function (e) {
       e.stopPropagation();
@@ -517,6 +567,12 @@ window.__CXH_UI = (function () {
     el.nAns.textContent = c.answered || 0;
     el.tabAns.textContent = c.answered || 0;
     el.tabAu.textContent = c.audios || 0;
+
+    if (el.ballN) {
+      var nAns = Number(c.answered) || 0;
+      el.ballN.textContent = nAns > 99 ? '99+' : String(nAns);
+      el.ballN.classList.toggle('on', nAns > 0);
+    }
 
     var runBtn = root.querySelector('[data-act="run"]');
     if (s.running) {
@@ -723,12 +779,22 @@ window.__CXH_UI = (function () {
 
   /* ---------------- 对外 ---------------- */
 
-  function show() { mount(); root.querySelector('.wrap').style.display = 'flex'; }
-  function hide() { if (root) root.querySelector('.wrap').style.display = 'none'; }
+  function show() {
+    mount();
+    var w = root.querySelector('.wrap');
+    if (w) w.style.display = 'flex';
+    if (el.ball) el.ball.classList.remove('on');
+  }
+  function hide() {
+    if (!root) return;
+    var w = root.querySelector('.wrap');
+    if (w) w.style.display = 'none';
+    if (el.ball) el.ball.classList.remove('on');
+  }
   function toggle() {
     mount();
     var w = root.querySelector('.wrap');
-    w.style.display = (w.style.display === 'none') ? 'flex' : 'none';
+    if (w.style.display === 'none') show(); else hide();
   }
 
   function setAuto(on) {

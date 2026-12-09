@@ -495,72 +495,89 @@ async function runJob(tabId, payload) {
         : 'AI 返回了空内容（额度用完 / 网页版没登录 / 模型名不对 / 被 max_tokens 截断）';
     }
 
-    /* --- 5.4b 翻译（可选，放在答题之后：先出答案，翻译挂了不影响作答） --- */
+    /* --- 5.4 先把答案交出去：用户不该为了等翻译而看不到答案 --- */
+    const stamp = Date.now();
+
+    const buildResult = (withZh) => {
+      const globalZh = withZh && zhByUrl.size
+        ? uniq
+          .map((it, i) => `【音频 ${i + 1}：${it.name || shortName(it.url)}】\n${zhByUrl.get(it.url) || '(未翻译)'}`)
+          .join('\n\n')
+        : '';
+
+      blocks.forEach((b) => {
+        b.zh = withZh
+          ? (b.audioUrls || []).map((u) => zhByUrl.get(u) || '').filter(Boolean).join('\n')
+          : '';
+      });
+
+      const pairs = blocks.map((b) => ({
+        index: b.index,
+        title: b.title,
+        type: b.type,
+        options: b.options,
+        questionMissing: b.questionMissing,
+        audioUrls: b.audioUrls || [],
+        transcript: b.transcript,
+        zh: b.zh,
+        answer: answers[b.index + 1] || ''
+      }));
+
+      return {
+        pairs,
+        globalTranscript,
+        commonTranscript,
+        globalZh,
+        raw,
+        audios: uniq.map((it) => ({
+          url: it.url,
+          name: it.name || shortName(it.url),
+          text: textByUrl.get(it.url) || '',
+          zh: withZh ? (zhByUrl.get(it.url) || '') : ''
+        })),
+        translated: withZh && zhByUrl.size > 0,
+        aiError,
+        finishedAt: stamp
+      };
+    };
+
+    // 第一版：只有答案，没有任何译文 —— 面板立刻能看
+    const answeredCount = blocks.filter((b) => answers[b.index + 1]).length;
+    patchState(tabId, {
+      phase: cfg.translate ? 3 : 4,
+      running: !!cfg.translate,
+      pct: cfg.translate ? 88 : 100,
+      kind: aiError ? 'err' : 'ok',
+      text: cfg.translate
+        ? `答案已出：${answeredCount} 题，正在翻译…`
+        : `完成：${blocks.length} 题，答出 ${answeredCount} 题`,
+      counts: { questions: blocks.length, answered: answeredCount },
+      result: buildResult(false)
+    });
+
+    /* --- 5.4b 翻译（可选）：答案已经给过了，翻译是后加的，挂了也不影响作答 --- */
     if (cfg.translate) {
       const need = uniq
         .map((it, i) => ({ id: i + 1, url: it.url, text: textByUrl.get(it.url) || '' }))
         .filter((x) => x.text);
 
       if (need.length) {
-        setPhase(tabId, 3, '翻译成中文…', 88);
         try {
           const zh = await Ai.translate(need.map((x) => ({ id: x.id, text: x.text })), cfg);
           need.forEach((x) => { if (zh[x.id]) zhByUrl.set(x.url, zh[x.id]); });
-          setPhase(tabId, 3, `翻译完成（${zhByUrl.size}/${need.length} 段）`, 92, 'ok');
         } catch (e) {
-          setPhase(tabId, 3, '翻译失败：' + e.message + '（原文照常可用）', 92, 'err');
+          setPhase(tabId, 3, '翻译失败：' + e.message + '（答案和原文照常可用）', 92, 'err');
         }
       }
     }
 
-    // 翻译是在答题之后做的，所以中文要在这时候回填（组装阶段填的都是空串）
-    const globalZh = zhByUrl.size
-      ? uniq
-          .map((it, i) => `【音频 ${i + 1}：${it.name || shortName(it.url)}】\n${zhByUrl.get(it.url) || '(未翻译)'}`)
-          .join('\n\n')
-      : '';
-
-    blocks.forEach((b) => {
-      b.zh = (b.audioUrls || [])
-        .map((u) => zhByUrl.get(u) || '')
-        .filter(Boolean)
-        .join('\n');
-    });
-
-    /* --- 5.5 回传 --- */
-    const resultPairs = blocks.map((b) => ({
-      index: b.index,
-      title: b.title,
-      type: b.type,
-      options: b.options,
-      questionMissing: b.questionMissing,
-      audioUrls: b.audioUrls || [],
-      transcript: b.transcript,
-      zh: b.zh,
-      answer: answers[b.index + 1] || ''
-    }));
-
-    const result = {
-      pairs: resultPairs,
-      globalTranscript,
-      commonTranscript,
-      globalZh,
-      raw,
-      audios: uniq.map((it) => ({
-        url: it.url,
-        name: it.name || shortName(it.url),
-        text: textByUrl.get(it.url) || '',
-        zh: zhByUrl.get(it.url) || ''
-      })),
-      translated: zhByUrl.size > 0,
-      aiError,
-      finishedAt: Date.now()
-    };
-
+    /* --- 5.5 回传最终版（带译文，如果有） --- */
+    const result = buildResult(true);
     patchState(tabId, {
       phase: 4, running: false, pct: 100, kind: 'ok',
-      text: `完成：${resultPairs.length} 题，答出 ${resultPairs.filter((p) => p.answer).length} 题`,
-      counts: { questions: resultPairs.length, answered: resultPairs.filter((p) => p.answer).length },
+      text: `完成：${result.pairs.length} 题，答出 ${result.pairs.filter((x) => x.answer).length} 题`
+        + (result.translated ? `，已译 ${zhByUrl.size} 段` : ''),
+      counts: { questions: result.pairs.length, answered: result.pairs.filter((x) => x.answer).length },
       result
     });
 

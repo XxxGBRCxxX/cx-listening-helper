@@ -218,6 +218,18 @@
         pairs.forEach(function (p, i) { if (!p.audios.length) p.audios = [audioUrls[i]]; });
       }
 
+      /* 只处理带听力文件的题：没音频的题（阅读题混排、题型说明页）不参与识别与作答 */
+      var droppedNoAudio = 0;
+      var onlyAudio = pairs.filter(function (p) { return p.audios.length > 0; });
+      if (onlyAudio.length && onlyAudio.length < pairs.length) {
+        droppedNoAudio = pairs.length - onlyAudio.length;
+        pairs = onlyAudio;
+        questions = questions.filter(function (q) {
+          return pairs.some(function (p) { return p.index === q.index; });
+        });
+      }
+
+      /* 全都配上了才算逐题配对；否则退回「整页原文 + 全部题目」 */
       var pairOk = pairs.length > 0 && pairs.every(function (p) { return p.audios.length > 0; });
       if (!pairOk) {
         pairs.forEach(function (p) { p.audios = []; });
@@ -244,6 +256,10 @@
           counts: { audios: 0, questions: questions.length, answered: 0 }
         });
         return;
+      }
+
+      if (droppedNoAudio > 0) {
+        __CXH_UI.toast('已跳过 ' + droppedNoAudio + ' 道没有听力文件的题');
       }
 
       await bg({
@@ -563,17 +579,56 @@
     __CXH_UI.toast('已在页面上展开 ' + __CXH_INLINE.count() + ' 段文字（点文字切中英）');
   });
 
+  /* ---------- 这个页面到底有没有听力材料 ----------
+   * 用户明确要求：没有听力文件的页面不许弹面板。
+   * 判据只看两处：已抓到的音频地址，或某道题自己挂着音频。
+   */
+  function hasListening() {
+    try {
+      if (__CXH_SNIFF.collect().length) return true;
+      return __CXH_EXTRACT.questions().some(function (q) {
+        return q && q.audios && q.audios.length;
+      });
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /* 音频是点了播放才请求的，所以第一次没抓到不算定论：
+   * 轮询 90 秒，期间一旦出现听力就按配置把面板亮出来 */
+  function watchForListening(onFound) {
+    if (hasListening()) return onFound();
+    var tries = 0;
+    var timer = setInterval(function () {
+      if (++tries > 30 || hasListening()) {
+        clearInterval(timer);
+        if (hasListening()) onFound();
+      }
+    }, 3000);
+  }
+
   /* 首次：拉一次状态；按配置决定是否显示 */
   chrome.storage.local.get({ autoShow: false, autoApply: false }, function (c) {
     __CXH_UI.setAuto(!!c.autoApply);
+
     bg({ type: 'CXH_GET_STATE' }).then(function (r) {
-      if (r && r.state) {
-        if (r.state.result) lastResult = r.state.result;
-        if (c.autoShow || r.state.running || r.state.result) {
-          __CXH_UI.show();
-          __CXH_UI.renderState(r.state);
-        }
+      var st = r && r.state;
+
+      // 已经在跑 / 已有结果 —— 说明是用户自己开的，照常显示
+      if (st && (st.running || st.result)) {
+        if (st.result) lastResult = st.result;
+        __CXH_UI.show();
+        __CXH_UI.renderState(st);
+        return;
       }
+
+      if (!c.autoShow) return;
+
+      // 这一页没有听力文件就一个像素都不画
+      watchForListening(function () {
+        __CXH_UI.show();
+        if (st) __CXH_UI.renderState(st);
+      });
     }).catch(function () {});
   });
 
