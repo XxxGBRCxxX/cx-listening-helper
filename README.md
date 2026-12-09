@@ -119,16 +119,16 @@
 本仓库自带可运行成品：
 
 ```
-https://github.com/XxxGBRCxxX/cx-listening-helper/raw/main/dist/cx-listening-extension-1.7.3.zip
+https://github.com/XxxGBRCxxX/cx-listening-helper/raw/main/dist/cx-listening-extension-1.8.0.zip
 ```
 
-[点此直接下载](https://github.com/XxxGBRCxxX/cx-listening-helper/raw/main/dist/cx-listening-extension-1.7.3.zip)（92,695 字节 / 0.1 MB）—— 也可以到仓库 dist/ 目录自己取。
+[点此直接下载](https://github.com/XxxGBRCxxX/cx-listening-helper/raw/main/dist/cx-listening-extension-1.8.0.zip)（92,810 字节 / 0.1 MB）—— 也可以到仓库 dist/ 目录自己取。
 
 ```
-SHA256  a7bf1758ff570fba517e2db2120b127297be45d12891473d48a4247f935c7295
+SHA256  01cbf2bc4dd821a7d99d361ba89a2e51e5318abdd41ebdb4ac9f0012470f3833
 ```
 
-更新于 2026-12-08（文件在仓库里最后一次变化的时间）。
+更新于 2026-12-09（文件在仓库里最后一次变化的时间）。
 
 打不开 GitHub 时把下载地址套一层镜像：`https://gh-proxy.com/` + 原地址（服务器直出）。
 
