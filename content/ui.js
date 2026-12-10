@@ -797,6 +797,32 @@ window.__CXH_UI = (function () {
     if (w.style.display === 'none') show(); else hide();
   }
 
+  /* 收成悬浮球 / 从球展开 —— 给 main.js 用（默认就该是球） */
+  function mini() {
+    mount();
+    var w = root.querySelector('.wrap');
+    if (el.ball) {
+      // 面板还没量到尺寸就落到右下角默认位，别飞到 (0,0)
+      if (!el.ball.style.left) {
+        var r = w ? w.getBoundingClientRect() : null;
+        var left = (r && r.width) ? Math.max(4, Math.min(window.innerWidth - 58, r.right - 54))
+                                  : window.innerWidth - 74;
+        var top = (r && r.height) ? Math.max(4, Math.min(window.innerHeight - 58, r.top))
+                                  : Math.max(120, window.innerHeight - 150);
+        el.ball.style.left = left + 'px';
+        el.ball.style.top = top + 'px';
+      }
+      el.ball.classList.add('on');
+    }
+    if (w) w.style.display = 'none';
+  }
+  function maxi() {
+    mount();
+    var w = root.querySelector('.wrap');
+    if (w) w.style.display = 'flex';
+    if (el.ball) el.ball.classList.remove('on');
+  }
+
   function setAuto(on) {
     mount();
     if (!el.autoBtn) return;
@@ -822,6 +848,8 @@ window.__CXH_UI = (function () {
     show: show,
     hide: hide,
     toggle: toggle,
+    mini: mini,
+    maxi: maxi,
     renderState: renderState,
     renderResult: renderResult,
     setAudios: setAudios,

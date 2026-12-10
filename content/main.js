@@ -614,7 +614,7 @@
     bg({ type: 'CXH_GET_STATE' }).then(function (r) {
       var st = r && r.state;
 
-      // 已经在跑 / 已有结果 —— 说明是用户自己开的，照常显示
+      // 已经在跑 / 已有结果 —— 说明是用户自己开的，展开给他看
       if (st && (st.running || st.result)) {
         if (st.result) lastResult = st.result;
         __CXH_UI.show();
@@ -624,10 +624,13 @@
 
       if (!c.autoShow) return;
 
-      // 这一页没有听力文件就一个像素都不画
+      // 这一页没有听力文件就一个像素都不画；有的话默认只挂一颗球
       watchForListening(function () {
-        __CXH_UI.show();
-        if (st) __CXH_UI.renderState(st);
+        __CXH_UI.renderState(st || {
+          phase: 0, pct: 0, running: false, kind: '',
+          text: '点「开始识别」抓音频。', counts: {}
+        });
+        __CXH_UI.mini();
       });
     }).catch(function () {});
   });

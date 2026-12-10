@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "学习通听力助手",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "description": "嗅探听力音频 → 语音转文字 → AI 出答案参考，可选一键应用",
   "minimum_chrome_version": "111",
   "permissions": [
