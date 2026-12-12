@@ -324,6 +324,9 @@ async function runJob(tabId, payload) {
     /* --- 5.2 逐个 ASR（带缓存 + 重试） --- */
     const cache = await loadCache();
     const textByUrl = new Map();
+    /* 内容级缓存命中计数：同一个音频换了 URL 也会命中，且**不出网不计费**。
+     * 只在结束时如实报一次，不许把"命中"说成"识别成功"以外的意思。 */
+    let asrCached = 0;
 
     for (let i = 0; i < uniq.length; i++) {
       abortIfCancelled(tabId);
@@ -349,12 +352,13 @@ async function runJob(tabId, payload) {
         setPhase(tabId, 2, `转写 ${i + 1}/${uniq.length}：${name}（${(audio.size / 1024).toFixed(0)} KB，识别中…）`,
           Math.round((i / uniq.length) * 60));
 
-        text = await withRetry(
-          () => Asr.transcribe({ b64: audio.b64, mime: audio.mime, name }, cfg),
+        const tr = await withRetry(
+          () => Asr.transcribeWithMeta({ b64: audio.b64, mime: audio.mime, name }, cfg),
           (e) => /429|too many|rate/i.test(e.message),
           3
         );
-        text = cleanTranscript(text || '');
+        text = cleanTranscript(tr.text || '');
+        if (tr.cached) asrCached += 1;
         // 带说话人标记的对话稿统一成 Woman:/Man: 一行一段；没有标记就原样不动
         // （不做任何猜测 —— 猜错了会给独白硬安男女）
         text = Dialogue.normalize(text);
@@ -362,7 +366,8 @@ async function runJob(tabId, payload) {
           cache[key] = { t: text.slice(0, 5000), s: Date.now() };
           scheduleFlush();
         }
-        setPhase(tabId, 2, `转写 ${i + 1}/${uniq.length} 完成（${text.length} 字）`,
+        setPhase(tabId, 2,
+          `转写 ${i + 1}/${uniq.length} 完成（${text.length} 字${tr.cached ? '，缓存命中未计费' : ''}）`,
           Math.round(((i + 1) / uniq.length) * 60), 'ok');
       } catch (e) {
         if (e.message === '__CXH_CANCELLED__') throw e;
@@ -536,10 +541,13 @@ async function runJob(tabId, payload) {
           zh: withZh ? (zhByUrl.get(it.url) || '') : ''
         })),
         translated: withZh && zhByUrl.size > 0,
+        asrCached,
         aiError,
         finishedAt: stamp
       };
     };
+
+    const cachedNote = () => (asrCached ? `（其中 ${asrCached} 段音频命中转写缓存，未重复计费）` : '');
 
     // 第一版：只有答案，没有任何译文 —— 面板立刻能看
     const answeredCount = blocks.filter((b) => answers[b.index + 1]).length;
@@ -549,8 +557,8 @@ async function runJob(tabId, payload) {
       pct: cfg.translate ? 88 : 100,
       kind: aiError ? 'err' : 'ok',
       text: cfg.translate
-        ? `答案已出：${answeredCount} 题，正在翻译…`
-        : `完成：${blocks.length} 题，答出 ${answeredCount} 题`,
+        ? `答案已出：${answeredCount} 题，正在翻译…` + cachedNote()
+        : `完成：${blocks.length} 题，答出 ${answeredCount} 题` + cachedNote(),
       counts: { questions: blocks.length, answered: answeredCount },
       result: buildResult(false)
     });

@@ -1,9 +1,9 @@
 {
   "name": "cx-listening-helper",
-  "version": "1.10.0",
-  "label": "v1.10.0",
+  "version": "1.11.0",
+  "label": "v1.11.0",
   "dist": {
-    "file": "dist/cx-listening-helper-1.10.0.zip",
-    "bytes": 94993
+    "file": "dist/cx-listening-helper-1.11.0.zip",
+    "bytes": 104737
   }
 }
