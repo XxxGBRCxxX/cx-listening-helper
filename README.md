@@ -128,10 +128,16 @@
 本仓库自带可运行成品：
 
 ```
-dist/
+https://github.com/XxxGBRCxxX/cx-listening-helper/raw/main/dist/cx-listening-helper-1.11.0.zip
 ```
 
-[点此直接下载](dist/)（undefined）—— 也可以到仓库 dist/ 目录自己取。
+[点此直接下载](https://github.com/XxxGBRCxxX/cx-listening-helper/raw/main/dist/cx-listening-helper-1.11.0.zip)（104,737 字节 / 0.1 MB）—— 也可以到仓库 dist/ 目录自己取。
+
+```
+SHA256  be0fec21895ed55ed841d6d90fa3a65cfad3a5960627d947fb96a076cc11ff7f
+```
+
+更新于 2026-12-12（文件在仓库里最后一次变化的时间）。
 
 打不开 GitHub 时把下载地址套一层镜像：`https://gh-proxy.com/` + 原地址（服务器直出）。
 
@@ -178,21 +184,6 @@ Chrome / Edge（依赖扩展 API）。
 是拿着保存下来的真实考试页一轮轮改出来的：先把 DOM 结构和音频地址摸清再动笔，页面一改版就先补一条诊断命令，整个仓库没有一行是从模板抄来的。
 
 > 本项目的开发方式属于 Vibe Coding：由人确定方向、结构与验收标准，AI 承担大量具体编码与排查，人负责逐项核对、跑通、改口径。代码按"能跑通、说得清"的标准交付，不假装是流水线工程。
-
-## 转写缓存（不重复计费）
-
-一集听力按 60 秒切片就是几十段，改一次提示词或补一次导出，同样的音频会被再送一遍。
-v1.11.0 起按**音频内容**做缓存：
-
-| 项 | 说明 |
-|---|---|
-| 键 | `通道 \| 模型 \| 语言 \| base64 长度 \| FNV-1a32` |
-| 位置 | `chrome.storage.local` 的 `asrCacheV1`，上限 300 条（按最近使用淘汰） |
-| 命中 | 不出网、不计费；面板写「缓存命中未计费」 |
-| 不缓存 | 空转写（失败固化成"没内容"最坑）；识别通道关闭时完全不碰 |
-| 换参数 | 换模型/语言/通道 = 换键，不会互相冒充 |
-
-离线自测：`node tools/test-asrcache.mjs`（12 条）。
 
 ## 现状与已知不足
 
